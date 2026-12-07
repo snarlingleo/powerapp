@@ -10322,7 +10322,7 @@ function _renderEtapeOnboarding(etape, data) {
                 label:'Femme',
                 desc:'Programme orienté galbe\n& bas du corps' }
             ].map(g => `
-              <button onclick="_selectGenre('${g.val}',this)"
+              <button onclick="_selectGenre('${g.val}',this);_obCarteClick(2)" ondblclick="_obCarteDblClick(2)"
                       class="ob-genre-btn"
                       style="padding:20px 14px;
                              text-align:center;
@@ -10363,7 +10363,7 @@ function _renderEtapeOnboarding(etape, data) {
         const estSelectionne = data.objectif === val
           && data._objectifChoisi === val; // ✅ Seulement si choisi manuellement
         return `
-          <button onclick="_selectObj('${val}',this)"
+          <button onclick="_selectObj('${val}',this);_obCarteClick(3)" ondblclick="_obCarteDblClick(3)"
                   class="ob-obj"
                   style="display:flex;align-items:center;
                          gap:12px;text-align:left;
@@ -10416,7 +10416,7 @@ function _renderEtapeOnboarding(etape, data) {
         const estSelectionne = data.niveau === val
           && data._niveauChoisi === val;
         return `
-          <button onclick="_selectNiv('${val}',this)"
+          <button onclick="_selectNiv('${val}',this);_obCarteClick(4)" ondblclick="_obCarteDblClick(4)"
                   class="ob-niv"
                   style="padding:16px;text-align:left;
                          background:${estSelectionne
@@ -10470,7 +10470,7 @@ function _renderEtapeOnboarding(etape, data) {
         const estSelectionne = data.lieu === val
           && data._lieuChoisi === val;
         return `
-          <button onclick="_selectLieu('${val}',this)"
+          <button onclick="_selectLieu('${val}',this);_obCarteClick(5)" ondblclick="_obCarteDblClick(5)"
                   class="ob-lieu"
                   style="padding:16px;text-align:left;
                          background:${estSelectionne
@@ -10606,6 +10606,34 @@ function _renderEtapeOnboarding(etape, data) {
     </div>`;
 }
 
+// ── Navigation rapide onboarding (double-clic / tap iOS) ──
+const _OB_IS_IOS = /iPad|iPhone|iPod/.test(navigator.userAgent)
+  || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+let _obNavVerrou = false;
+
+function _obAvancerAuto(etape) {
+  // Pas d'avance automatique : étape 6 (muscles) et 7 (dernière)
+  if (etape >= 6) return;
+  if (_obNavVerrou) return;
+  _obNavVerrou = true;
+  setTimeout(() => { _obNavVerrou = false; }, 600);
+  _suivantOb(etape);
+}
+
+// Clic simple : sur iOS, sélectionne puis avance
+function _obCarteClick(etape) {
+  if (_OB_IS_IOS) {
+    setTimeout(() => _obAvancerAuto(etape), 150);
+  }
+}
+
+// Double-clic : sélectionne (déjà fait par le 1er clic) puis avance
+function _obCarteDblClick(etape) {
+  if (_OB_IS_IOS) return; // iOS avance déjà au 1er tap
+  _obAvancerAuto(etape);
+}
+
 function _selectGenre(val, btn) {
   window._obData.genre = val;
   window._obData._genreChoisi = val;
@@ -10728,7 +10756,9 @@ if (etapeActuelle === 6) {
   // ✅ Init maphilight si on arrive sur l'étape 6
   if (etapeActuelle + 1 === 6) {
     setTimeout(() => {
-      _initObMuscleMap(window._obData.muscles_cibles || []);
+      if (!document.querySelector('#ob-mp-zone .mp')) {
+        _initObMuscleMapSVG(window._obData.muscles_cibles || []);
+      }
     }, 200);
   }
 }
