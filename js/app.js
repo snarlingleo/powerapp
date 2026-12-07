@@ -10023,20 +10023,11 @@ function _renderCorpsSVGOnboarding(musclesCibles) {
       Clique sur les zones à cibler
     </div>
 
-    <!-- IMAGE + MAP -->
-    <div style="position:relative;display:inline-block;
-                width:100%;text-align:center;
-                margin-bottom:12px">
-      <img id="ob-body-img"
-           src="Capture d'écran 2026-05-24 204800.png"
-           usemap="#ob-image-map"
-           onload="_initObMuscleMap(window._obData?.muscles_cibles || [])"
-           style="max-width:100%;height:auto;
-                  border-radius:12px;display:inline-block;
-                  max-height:360px;object-fit:contain;
-                  mix-blend-mode:multiply"
-           alt="Carte musculaire"/>
-    </div>
+         <!-- SÉLECTEUR MUSCLES (SVG) -->
+<div id="ob-mp-zone" style="width:100%;margin-bottom:12px"></div>
+<img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+     alt="" style="display:none"
+     onload="_initObMuscleMapSVG(window._obData?.muscles_cibles || [])"/>
 
     <map name="ob-image-map" id="ob-image-map">
 
