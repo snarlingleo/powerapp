@@ -1,17 +1,15 @@
 // ════════════════════════════════════════════════════
-//  PowerApp — Service Worker v3.1 NEON EDITION
-//  ✅ Fix: Promise.allSettled — précache robuste
-//  ✅ Fix: Chemins icônes unifiés → assets/icons/
-//  ✅ Fix: Fichiers manquants gérés individuellement
-//  ✅ Fix: cacheFirst fallback amélioré
+//  PowerApp — Service Worker v3.2 NEON EDITION
+//  ✅ Version cache incrémentée → force la mise à jour
+//  ✅ JS/CSS en Network First → modifications visibles
+//  ✅ Précache robuste (allSettled)
 // ════════════════════════════════════════════════════
 
-const APP_VERSION   = 'powerapp-v3-neon-1';
+const APP_VERSION   = 'powerapp-v3-neon-2';
 const CACHE_STATIC  = `${APP_VERSION}-static`;
 const CACHE_DYNAMIC = `${APP_VERSION}-dynamic`;
 const CACHE_IMAGES  = `${APP_VERSION}-images`;
 
-// ── CDN autorisés (maintenir en sync avec index.html) ──
 const ALLOWED_CDN = [
   'fonts.googleapis.com',
   'fonts.gstatic.com',
@@ -20,7 +18,6 @@ const ALLOWED_CDN = [
   'code.jquery.com',
 ];
 
-// ── Fichiers à mettre en cache immédiatement ──
 const PRECACHE_URLS = [
   '/powerapp/',
   '/powerapp/index.html',
@@ -79,7 +76,7 @@ const PRECACHE_URLS = [
 ];
 
 // ════════════════════════════════════════════════════
-//  INSTALL — Précache robuste avec Promise.allSettled
+//  INSTALL
 // ════════════════════════════════════════════════════
 self.addEventListener('install', event => {
   console.log(`[SW] 🚀 Install — ${APP_VERSION}`);
@@ -87,16 +84,9 @@ self.addEventListener('install', event => {
   event.waitUntil(
     caches.open(CACHE_STATIC)
       .then(async cache => {
-        console.log('[SW] 📦 Précache des assets...');
-
-        // ✅ Promise.allSettled → un fichier manquant
-        //    n'annule plus tout le précache
         const results = await Promise.allSettled(
           PRECACHE_URLS.map(url =>
             cache.add(new Request(url, { cache: 'reload' }))
-              .catch(err => {
-                console.warn(`[SW] ⚠️ Fichier ignoré: ${url}`, err);
-              })
           )
         );
 
@@ -114,7 +104,7 @@ self.addEventListener('install', event => {
 });
 
 // ════════════════════════════════════════════════════
-//  ACTIVATE — Nettoie les anciens caches
+//  ACTIVATE
 // ════════════════════════════════════════════════════
 self.addEventListener('activate', event => {
   console.log(`[SW] ⚡ Activate — ${APP_VERSION}`);
@@ -123,75 +113,74 @@ self.addEventListener('activate', event => {
     caches.keys()
       .then(keys => {
         const validCaches = [CACHE_STATIC, CACHE_DYNAMIC, CACHE_IMAGES];
-        const deleteOld = keys
-          .filter(key => !validCaches.includes(key))
-          .map(key => {
-            console.log(`[SW] 🗑️ Suppression ancien cache: ${key}`);
-            return caches.delete(key);
-          });
-        return Promise.all(deleteOld);
+        return Promise.all(
+          keys
+            .filter(key => !validCaches.includes(key))
+            .map(key => {
+              console.log(`[SW] 🗑️ Suppression ancien cache: ${key}`);
+              return caches.delete(key);
+            })
+        );
       })
-      .then(() => {
-        console.log('[SW] ✅ Anciens caches supprimés');
-        return self.clients.claim();
-      })
+      .then(() => self.clients.claim())
   );
 });
 
 // ════════════════════════════════════════════════════
-//  FETCH — Stratégie par type de ressource
+//  FETCH
 // ════════════════════════════════════════════════════
 self.addEventListener('fetch', event => {
   const { request } = event;
   const url = new URL(request.url);
 
-  // ── Ignorer les requêtes non-GET ──
   if (request.method !== 'GET') return;
-
-  // ── Ignorer extensions Chrome, devtools ──
   if (url.protocol === 'chrome-extension:') return;
 
-  // ── Vérifier domaine autorisé ──
   const isLocal = url.hostname === location.hostname &&
-                url.pathname.startsWith('/powerapp/');
+                  url.pathname.startsWith('/powerapp/');
   const isCDN   = ALLOWED_CDN.some(cdn => url.hostname.includes(cdn));
   if (!isLocal && !isCDN) return;
 
-  // ── Stratégie : Images → Cache First ──
+  // Images → Cache First
   if (request.destination === 'image') {
     event.respondWith(cacheFirst(request, CACHE_IMAGES));
     return;
   }
 
-  // ── Stratégie : Fonts CDN → Cache First ──
+  // Fonts CDN → Cache First
   if (url.hostname.includes('fonts.googleapis.com') ||
       url.hostname.includes('fonts.gstatic.com')) {
     event.respondWith(cacheFirst(request, CACHE_STATIC));
     return;
   }
 
-  // ── Stratégie : JS/CSS → Stale While Revalidate ──
+  // ✅ JS/CSS locaux → Network First (modifs visibles immédiatement)
+  if (isLocal && (request.destination === 'script' ||
+                  request.destination === 'style')) {
+    event.respondWith(networkFirst(request, CACHE_STATIC));
+    return;
+  }
+
+  // JS/CSS CDN → Stale While Revalidate
   if (request.destination === 'script' ||
       request.destination === 'style') {
     event.respondWith(staleWhileRevalidate(request, CACHE_STATIC));
     return;
   }
 
-  // ── Stratégie : HTML → Network First ──
+  // HTML → Network First
   if (request.destination === 'document') {
     event.respondWith(networkFirst(request, CACHE_DYNAMIC));
     return;
   }
 
-  // ── Default → Stale While Revalidate ──
+  // Default
   event.respondWith(staleWhileRevalidate(request, CACHE_DYNAMIC));
 });
 
 // ════════════════════════════════════════════════════
 //  STRATÉGIES DE CACHE
 // ════════════════════════════════════════════════════
-
-// Cache First — Rapide, priorité cache
 async function cacheFirst(request, cacheName) {
   const cached = await caches.match(request);
   if (cached) return cached;
@@ -204,7 +193,6 @@ async function cacheFirst(request, cacheName) {
     }
     return response;
   } catch {
-    // ✅ Fix: retourne la page offline plutôt qu'une réponse vide
     console.warn('[SW] ⚠️ cacheFirst fetch failed:', request.url);
     return request.destination === 'document'
       ? offlineFallback()
@@ -212,7 +200,6 @@ async function cacheFirst(request, cacheName) {
   }
 }
 
-// Network First — Fraîcheur prioritaire
 async function networkFirst(request, cacheName) {
   try {
     const response = await fetch(request);
@@ -223,11 +210,12 @@ async function networkFirst(request, cacheName) {
     return response;
   } catch {
     const cached = await caches.match(request);
-    return cached || offlineFallback();
+    return cached || (request.destination === 'document'
+      ? offlineFallback()
+      : new Response('', { status: 408, statusText: 'Offline' }));
   }
 }
 
-// Stale While Revalidate — Rapide + màj en arrière-plan
 async function staleWhileRevalidate(request, cacheName) {
   const cache  = await caches.open(cacheName);
   const cached = await cache.match(request);
@@ -268,14 +256,7 @@ function offlineFallback() {
           flex-direction: column;
           padding: 24px;
         }
-        .icon {
-          font-size: 4rem;
-          animation: pulse 2s ease-in-out infinite;
-        }
-        @keyframes pulse {
-          0%,100% { transform: scale(1);   opacity: .8; }
-          50%      { transform: scale(1.1); opacity: 1;  }
-        }
+        .icon { font-size: 4rem; }
         h1 {
           font-size: 1.2rem;
           font-weight: 700;
@@ -300,7 +281,6 @@ function offlineFallback() {
           font-size: .85rem;
           font-weight: 700;
           cursor: pointer;
-          box-shadow: 0 4px 20px rgba(75,75,249,0.4);
         }
       </style>
     </head>
@@ -318,11 +298,10 @@ function offlineFallback() {
 }
 
 // ════════════════════════════════════════════════════
-//  MESSAGE — Force update depuis l'app
+//  MESSAGES
 // ════════════════════════════════════════════════════
 self.addEventListener('message', event => {
   if (event.data === 'SKIP_WAITING') {
-    console.log('[SW] ⚡ Force update demandé');
     self.skipWaiting();
   }
 
@@ -330,7 +309,6 @@ self.addEventListener('message', event => {
     caches.keys().then(keys =>
       Promise.all(keys.map(k => caches.delete(k)))
     ).then(() => {
-      console.log('[SW] 🗑️ Tous les caches vidés');
       event.ports[0]?.postMessage({ status: 'cleared' });
     });
   }
