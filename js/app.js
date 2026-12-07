@@ -4725,8 +4725,8 @@ _enchaînerSerieSuivante(exoIdx, serieIdx, totalSeries) {
       // ✅ Envoyer la notification
       const notif = new Notification('⏱️ Repos terminé !', {
         body:    `Série ${serieNum}/${totalSeries} — ${nomExo}\nC'est reparti ! 💪`,
-        icon:    '/icon-192.png',
-        badge:   '/icon-192.png',
+        icon:    '/powerapp/assets/icons/icon-192.png',
+        badge:   '/powerapp/assets/icons/icon-192.png',
         vibrate: [200, 100, 200],
         tag:     'repos-termine',   // Remplace la notif précédente
         silent:  false,
@@ -13384,3 +13384,29 @@ window.ObjectifsIA = ObjectifsIA;
 window.CyberSparks = CyberSparks;
 
 console.log('✅ App.js v3.0 chargé');
+// ── MusclePicker : correspondance noms <-> identifiants ──
+const _OB_ID_PAR_NOM = {
+  'Pectoraux':'pectoraux','Deltoïdes':'deltoides','Biceps':'biceps',
+  'Avant-bras':'avantbras','Abdominaux':'abdominaux','Quadriceps':'quadriceps',
+  'Trapèzes':'trapeze','Grand Dorsal':'dorsal','Lombaires':'lombaires',
+  'Fessiers':'fessiers','Ischio-jambiers':'ischio','Mollets':'mollets',
+  'Triceps':'triceps','Obliques':'obliques','Adducteurs':'adducteurs'
+};
+const _OB_NOM_PAR_ID = Object.fromEntries(
+  Object.entries(_OB_ID_PAR_NOM).map(([n, i]) => [i, n])
+);
+
+function _initObMuscleMapSVG(initial) {
+  const zone = document.getElementById('ob-mp-zone');
+  if (!zone || typeof MusclePicker === 'undefined') return;
+
+  window._obData = window._obData || {};
+  window._obPicker = MusclePicker.mount(zone, {
+    initial: (initial || []).map(id => _OB_NOM_PAR_ID[id]).filter(Boolean),
+    onChange: noms => {
+      window._obData.muscles_cibles = noms.map(n => _OB_ID_PAR_NOM[n]);
+    }
+  });
+  window._obData.muscles_cibles =
+    window._obPicker.getSelection().map(n => _OB_ID_PAR_NOM[n]);
+}
