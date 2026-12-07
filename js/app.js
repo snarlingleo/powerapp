@@ -9974,137 +9974,11 @@ function _obModifierProgramme() {
 // ✅ CORPS SVG ANATOMIQUE — Onboarding
 // ════════════════════════════════════════════════════════
 function _renderCorpsSVGOnboarding(musclesCibles) {
-
-  const CFG = {
-    pectoraux:  { label:'Pectoraux',        couleur:'#4b4bf9' },
-    deltoides:  { label:'Deltoïdes',        couleur:'#bfa1ff' },
-    biceps:     { label:'Biceps',           couleur:'#8bf0bb' },
-    avantbras:  { label:'Avant-bras',       couleur:'#8bf0bb' },
-    abdominaux: { label:'Abdominaux',       couleur:'#f9ef77' },
-    quadriceps: { label:'Quadriceps',       couleur:'#22c55e' },
-    trapeze:    { label:'Trapèzes',         couleur:'#8bf0bb' },
-    dorsal:     { label:'Grand Dorsal',     couleur:'#4b4bf9' },
-    lombaires:  { label:'Lombaires',        couleur:'#bfa1ff' },
-    fessiers:   { label:'Fessiers',         couleur:'#ff8d96' },
-    ischio:     { label:'Ischio-jambiers',  couleur:'#f9ef77' },
-    mollets:    { label:'Mollets',          couleur:'#bfa1ff' },
-    triceps:    { label:'Triceps',          couleur:'#ff8d96' }
-  };
-
-  const sel = new Set(musclesCibles);
-
-  const chipsHTML = sel.size === 0 ? `
-    <span style="font-size:.72rem;color:var(--text-muted);
-                 font-style:italic">
-      Aucun muscle ciblé — programme complet
-    </span>` :
-    [...sel].map(m => {
-      const cfg = CFG[m];
-      if (!cfg) return '';
-      return `
-        <span onclick="_toggleMuscleOb('${m}')"
-              style="display:inline-flex;align-items:center;
-                     gap:5px;padding:5px 12px;
-                     background:${cfg.couleur}22;
-                     border:1px solid ${cfg.couleur}66;
-                     border-radius:99px;font-size:.68rem;
-                     font-weight:700;cursor:pointer;
-                     color:${cfg.couleur}">
-          ${cfg.label}
-          <span style="opacity:.6;font-size:.6rem">✕</span>
-        </span>`;
-    }).join('');
-
   return `
-    <div style="text-align:center;margin-bottom:10px;
-                font-size:.65rem;font-weight:700;
-                text-transform:uppercase;letter-spacing:.1em;
-                color:var(--text-muted)">
-      Clique sur les zones à cibler
-    </div>
-
-         <!-- SÉLECTEUR MUSCLES (SVG) -->
-<div id="ob-mp-zone" style="width:100%;margin-bottom:12px"></div>
-<img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
-     alt="" style="display:none"
-     onload="_initObMuscleMapSVG(window._obData?.muscles_cibles || [])"/>
-
-    <map name="ob-image-map" id="ob-image-map">
-
-      <!-- ══ FACE AVANT ══ -->
-      <area data-muscle="pectoraux" href="#" shape="poly"
-            coords="200,204,206,201,212,197,216,191,221,187,226,180,212,197,230,174,235,169,241,162,246,158,252,154,258,154,265,152,272,152,278,153,284,154,289,155,296,159,297,166,297,171,297,180,297,205,295,212,291,218,284,224,278,229,270,232,261,235,251,234,242,232,233,228,225,221,219,213,212,208,205,206">
-      <area data-muscle="pectoraux" href="#" shape="poly"
-            coords="299,207,302,213,308,220,314,224,318,227,326,231,333,233,342,234,350,233,358,230,366,226,373,219,378,216,383,211,388,207,395,205,390,200,382,196,377,190,370,182,365,175,359,167,352,161,343,157,333,153,324,153,316,152,310,153,304,156,300,161,298,167,299,189">
-      <area data-muscle="biceps" href="#" shape="poly"
-            coords="175,215,186,209,194,208,202,208,209,210,213,214,216,222,215,231,213,238,209,246,204,251,192,266,185,275,177,283,167,287,156,285,151,275,151,262,153,252,160,237,165,228">
-      <area data-muscle="biceps" href="#" shape="poly"
-            coords="422,213,432,227,436,237,440,245,443,255,445,266,445,276,442,284,432,288,422,284,414,277,407,269,402,260,394,251,388,245,384,238,382,228,381,220,383,211,390,208,398,206,409,207">
-      <area data-muscle="deltoides" href="#" shape="poly"
-            coords="177,211,181,200,184,188,189,179,192,171,197,163,204,158,213,154,221,152,229,151,236,150,241,150,247,151,253,151,258,152,252,157,247,160,243,164,236,170,231,175,226,182,222,188,215,195,209,199,203,203,196,206,187,208">
-      <area data-muscle="deltoides" href="#" shape="poly"
-            coords="339,153,348,149,356,149,366,148,376,151,385,153,391,157,398,161,403,167,408,172,411,181,412,187,415,193,419,201,421,211,411,207,403,205,395,202,387,198,381,192,372,182,367,175,362,167,354,161,347,156">
-      <area data-muscle="trapeze" href="#" shape="poly"
-            coords="270,125,269,144,266,149,260,152,253,152,246,150,238,149,231,149,239,143,246,141,252,139,259,136,263,133,268,131">
-      <area data-muscle="trapeze" href="#" shape="poly"
-            coords="327,124,326,140,328,146,333,149,338,151,344,149,350,149,357,148,363,147,356,141,349,138,341,136,334,132">
-      <area data-muscle="avantbras" href="#" shape="poly"
-            coords="151,259,140,271,134,279,128,290,121,298,117,310,112,320,108,329,103,341,100,350,97,356,94,362,98,365,103,369,108,369,113,367,118,361,123,355,128,351,135,347,141,340,148,332,156,322,162,312,165,306,169,299,173,292,177,285,168,287,161,289,156,285,151,277,150,269">
-      <area data-muscle="avantbras" href="#" shape="poly"
-            coords="445,253,447,260,451,265,458,272,463,278,467,285,471,289,474,295,476,301,480,309,483,316,501,358,500,363,498,368,490,370,483,367,479,360,472,353,464,347,457,340,449,331,442,322,436,311,430,302,426,293,417,282,423,284,429,287,436,287,442,285,445,277,446,269">
-      <area data-muscle="abdominaux" href="#" shape="poly"
-            coords="213,211,261,257,261,264,261,277,259,288,258,294,257,299,257,305,258,314,258,322,257,327,256,336,254,341,252,345,247,351,239,355,232,355,231,346,233,337,235,329,237,319,238,309,236,300,234,290,230,281,226,273,222,263,219,254,216,246,214,238,217,230,216,221">
-      <area data-muscle="abdominaux" href="#" shape="poly"
-            coords="381,213,336,259,336,267,336,274,338,280,338,287,340,296,340,304,340,313,339,318,338,324,339,332,341,337,343,344,347,349,352,352,357,354,365,354,364,341,362,328,361,313,361,301,363,291,367,283,372,272,376,262,379,255,380,247,382,241,380,232,380,222">
-      <area data-muscle="abdominaux" href="#" shape="poly"
-            coords="260,241,270,234,281,230,291,229,296,231,298,236,302,231,308,228,315,230,322,233,330,236,336,241,336,247,334,254,333,261,333,268,333,276,333,287,332,295,331,329,329,345,327,356,325,365,318,379,311,393,301,401,292,398,286,391,279,381,272,367,267,349,264,301,263,274,263,258">
-      <area data-muscle="quadriceps" href="#" shape="poly"
-            coords="230,356,241,361,252,367,258,374,265,381,271,395,275,407,279,418,284,430,287,437,291,441,296,441,295,449,294,466,291,479,287,494,279,515,275,535,272,552,268,570,262,580,256,587,248,586,242,577,239,570,236,564,230,566,223,563,220,555,216,543,214,528,212,512,212,491,214,466,214,449,221,411,226,393,228,375">
-      <area data-muscle="quadriceps" href="#" shape="poly"
-            coords="366,357,367,374,372,397,377,422,380,447,384,472,384,497,382,516,381,531,378,550,375,561,372,566,365,567,360,565,356,571,354,580,350,586,341,587,336,584,331,575,328,567,325,554,322,537,317,517,313,503,308,486,303,471,301,457,300,442,306,440,311,434,316,424,319,411,325,394,334,378,345,367,354,361">
-
-      <!-- ══ FACE DOS ══ -->
-      <area data-muscle="trapeze" href="#" shape="poly"
-            coords="691,147,703,141,710,137,718,135,728,134,740,133,754,133,768,134,783,134,793,134,806,139,813,143,821,146,815,149,809,153,802,159,795,164,786,164,773,162,758,162,745,162,735,163,724,164,716,163,710,158,704,153,698,149">
-      <area data-muscle="trapeze" href="#" shape="poly"
-            coords="797,165,790,178,783,194,776,208,772,219,768,229,765,238,762,246,759,252,757,254,752,249,749,242,745,232,742,222,737,211,732,201,728,191,724,182,720,174,715,166,721,167,727,166,736,164,746,164,753,163,764,163,772,164,780,164,789,166">
-      <area data-muscle="deltoides" href="#" shape="poly"
-            coords="710,159,697,171,680,184,671,190,662,194,650,197,641,199,634,200,635,191,638,184,642,176,647,170,654,164,660,158,668,153,676,151,684,150,692,149,700,152">
-      <area data-muscle="deltoides" href="#" shape="poly"
-            coords="803,160,813,168,824,177,837,187,846,192,853,195,864,197,871,197,879,200,877,192,875,185,870,177,865,168,858,162,849,157,840,153,829,149,819,150,810,153">
-      <area data-muscle="triceps" href="#" shape="poly"
-            coords="668,233,645,266,640,273,634,277,626,284,621,283,619,275,617,266,613,265,606,266,601,267,603,258,607,248,611,238,615,228,620,219,626,211,632,205,638,201,645,200,651,198,658,196,664,195,664,203,666,213,668,223">
-      <area data-muscle="triceps" href="#" shape="poly"
-            coords="848,196,856,198,866,199,872,200,878,202,883,207,888,211,892,218,897,225,899,231,903,240,907,247,909,252,912,259,913,266,909,267,902,266,898,266,895,268,895,275,894,280,890,285,884,280,877,276,871,268,863,260,859,250,852,244,848,235,845,227,846,217,848,210,849,204">
-      <area data-muscle="dorsal" href="#" shape="poly"
-            coords="710,161,700,171,690,179,681,186,675,190,667,194,665,200,667,206,668,212,669,220,670,226,669,232,669,236,671,243,673,249,678,260,680,268,683,274,688,280,688,286,690,293,691,299,691,305,691,313,691,323,692,330,689,339,689,346,687,353,687,359,685,369,693,362,699,357,705,354,714,351,719,345,721,336,721,324,720,314,722,306,725,300,731,290,736,278,740,267,744,256,744,244,744,234,736,215,728,194,718,175">
-      <area data-muscle="dorsal" href="#" shape="poly"
-            coords="802,161,818,174,830,185,839,191,845,196,847,203,846,211,843,218,843,224,843,230,844,236,839,250,835,262,831,269,828,277,824,284,823,293,821,304,822,315,822,325,823,336,824,345,825,356,826,362,828,370,823,365,818,360,810,355,805,351,798,348,792,341,791,328,791,316,791,308,788,301,783,292,778,282,775,272,771,263,768,252,770,235,774,224,778,211,785,196,791,183,796,173">
-      <area data-muscle="lombaires" href="#" shape="poly"
-            coords="766,243,763,249,760,254,757,257,753,255,749,247,745,240,748,252,746,258,744,265,740,275,737,283,733,291,731,296,728,302,725,308,724,314,724,320,724,328,724,335,722,342,718,349,726,347,732,347,739,348,745,351,750,355,753,359,754,364,756,370,759,364,762,357,766,353,772,348,778,346,784,347,791,347,792,348,790,338,789,330,789,321,789,314,787,306,783,298,780,289,775,282,772,273,769,264,767,255">
-      <area data-muscle="fessiers" href="#" shape="poly"
-            coords="710,352,705,359,699,369,696,378,695,388,692,395,691,406,691,414,694,421,697,427,702,434,710,437,718,439,731,440,740,440,748,438,755,431,755,418,756,390,756,374,753,364,747,355,740,351,730,347,722,349">
-      <area data-muscle="fessiers" href="#" shape="poly"
-            coords="758,426,758,370,763,358,771,351,781,349,792,350,800,352,808,359,811,363,815,372,818,382,820,391,823,403,822,412,821,421,815,428,811,433,803,438,790,441,780,440,772,440,765,438,760,433">
-      <area data-muscle="ischio" href="#" shape="poly"
-            coords="810,357,820,364,828,375,830,385,833,396,836,417,841,440,845,467,845,490,845,517,844,540,836,573,829,579,823,575,812,554,809,559,809,572,808,579,805,588,797,589,790,580,786,567,779,537,765,476,762,461,758,442,756,432,764,439,773,442,785,442,792,441,804,438,817,430,822,421,825,409,823,396,818,383,814,370">
-      <area data-muscle="ischio" href="#" shape="poly"
-            coords="754,435,749,474,741,509,733,537,731,545,728,557,725,571,722,582,714,589,706,582,702,571,701,555,696,560,692,568,689,577,682,576,677,566,673,553,671,537,668,514,668,491,669,469,669,450,673,435,675,422,677,409,680,395,682,387,684,374,688,367,695,363,706,353,703,360,698,373,694,382,691,393,689,402,689,412,692,422,695,430,704,436,715,440,728,441,740,441,748,439">
-      <area data-muscle="mollets" href="#" shape="poly"
-            coords="667,615,662,628,659,640,659,656,658,667,661,682,665,690,669,694,676,694,681,685,685,676,689,672,690,674,692,680,693,688,695,694,701,696,707,694,712,687,714,678,715,667,713,637,709,628,703,622,698,625,694,629,687,626,681,620,675,615">
-      <area data-muscle="mollets" href="#" shape="poly"
-            coords="843,613,839,617,833,622,828,625,821,628,813,625,807,627,802,630,802,634,801,642,800,647,799,656,799,662,799,667,799,673,799,680,800,687,803,691,808,696,815,697,820,692,821,685,822,678,825,672,829,676,831,681,834,688,838,692,842,695,845,694,850,687,853,678,854,668,855,656,854,646,852,636,851,626,847,617">
-    </map>
-
-    <!-- Chips muscles sélectionnés -->
-    <div id="ob-muscles-chips"
-         style="display:flex;flex-wrap:wrap;gap:6px;
-                justify-content:center;margin-bottom:10px;
-                min-height:30px">
-      ${chipsHTML}
-    </div>
-
-    <!-- Info -->
+    <div id="ob-mp-zone" style="width:100%;margin-bottom:12px"></div>
+    <img src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw=="
+         alt="" style="display:none"
+         onload="_initObMuscleMapSVG(window._obData?.muscles_cibles || [])"/>
     <div style="padding:10px 14px;
                 background:rgba(75,75,249,0.06);
                 border:1px solid rgba(75,75,249,0.15);
@@ -10112,118 +9986,9 @@ function _renderCorpsSVGOnboarding(musclesCibles) {
                 font-size:.72rem;color:var(--text-muted);
                 text-align:center">
       💡 Laisse vide pour un programme complet du corps
-    </div>
-  `;
+    </div>`;
 }
 
-// ✅ Toggle muscle dans l'onboarding
-function _toggleMuscleOb(muscle) {
-   // ✅ S'assurer que muscles_cibles existe
-  if (!window._obData.muscles_cibles) {
-    window._obData.muscles_cibles = [];
-  }
-  const muscles = window._obData.muscles_cibles;
-  const idx     = muscles.indexOf(muscle);
-
-  if (idx === -1) {
-    muscles.push(muscle);
-  } else {
-    muscles.splice(idx, 1);
-  }
-
-  window._obData.muscles_cibles = muscles;
-  // ✅ Log pour debug
-  console.log('[Ob] Muscles:', window._obData.muscles_cibles); 
-
-  // ✅ Re-render le composant
-  const wrapper = document.getElementById('ob-muscles-wrapper');
-  if (wrapper) {
-    wrapper.innerHTML = _renderCorpsSVGOnboarding(muscles);
-    // ✅ Réinitialiser maphilight après re-render
-    _initObMuscleMap(muscles);
-  }
-
-  Utils.vibrer([20]);
-}
-
-// ✅ Init maphilight sur l'image onboarding
-function _initObMuscleMap(musclesCibles) {
-
-  const CFG = {
-    pectoraux:  { r:75,  g:75,  b:249 },
-    deltoides:  { r:191, g:161, b:255 },
-    biceps:     { r:139, g:240, b:187 },
-    avantbras:  { r:139, g:240, b:187 },
-    abdominaux: { r:249, g:239, b:119 },
-    quadriceps: { r:34,  g:197, b:94  },
-    trapeze:    { r:139, g:240, b:187 },
-    dorsal:     { r:75,  g:75,  b:249 },
-    lombaires:  { r:191, g:161, b:255 },
-    fessiers:   { r:255, g:141, b:150 },
-    ischio:     { r:249, g:239, b:119 },
-    mollets:    { r:191, g:161, b:255 },
-    triceps:    { r:255, g:141, b:150 } 
-  };
-
-  function toHex(r,g,b) {
-    return [r,g,b].map(v=>v.toString(16).padStart(2,'0')).join('');
-  }
-
-  // ✅ Attendre que l'image soit prête
-  const img = document.getElementById('ob-body-img');
-  if (!img) return;
-
-  const doInit = () => {
-     if (typeof imageMapResize !== 'undefined') {
-      imageMapResize('#ob-image-map');
-    } 
-    if (typeof $ === 'undefined' || !$.fn.maphilight) return;
-
-    // Init maphilight
-    $('#ob-body-img').maphilight({
-      fillColor:   '4b4bf9',
-      fillOpacity: 0.35,
-      stroke:      true,
-      strokeColor: '4b4bf9',
-      strokeWidth: 2,
-      fade:        true
-    });
-
-    // ✅ Couleur par muscle + alwaysOn si sélectionné
-    $('#ob-image-map area[data-muscle]').each(function() {
-      const m   = $(this).data('muscle');
-      const cfg = CFG[m];
-      if (!cfg) return;
-
-      const hex  = toHex(cfg.r, cfg.g, cfg.b);
-      const isOn = musclesCibles.includes(m);
-
-      $(this).data('maphilight', {
-        fillColor:   hex,
-        fillOpacity: isOn ? 0.5 : 0.35,
-        strokeColor: hex,
-        strokeWidth: isOn ? 3 : 2,
-        fade:        true,
-        alwaysOn:    isOn
-      });
-    });
-
-    // ✅ Forcer refresh
-    $('#ob-body-img').maphilight('options', {});
-
-    // ✅ Clic sur les zones
-    $('#ob-image-map area[data-muscle]').off('click').on('click', function(e) {
-      e.preventDefault();
-      _toggleMuscleOb($(this).data('muscle'));
-    });
-  };
-
-  if (img.complete && img.naturalWidth > 0) {
-    doInit();
-  } else {
-    img.onload = doInit;
-  }
-}
 // ════════════════════════════════════════════════════════════
 // ONBOARDING v2.0
 // ════════════════════════════════════════════════════════════
@@ -10691,16 +10456,12 @@ function _selectLieu(val, btn) {
 function _suivantOb(etapeActuelle) {
 
   // ── Étape 1 — Infos de base ──────────────────────────
-  if (etapeActuelle === 1) {
-    const nom    = document.getElementById('ob-nom')?.value?.trim();
-    const poids  = parseFloat(document.getElementById('ob-poids')?.value);
-    const taille = parseFloat(document.getElementById('ob-taille')?.value);
-    const age    = parseInt(document.getElementById('ob-age')?.value);
-    if (!nom) { Utils.toast('Entre ton prénom !', 'error'); return; }
-    window._obData.nom    = nom;
-    window._obData.poids  = isNaN(poids)  ? null : poids;
-    window._obData.taille = isNaN(taille) ? null : taille;
-    window._obData.age    = isNaN(age)    ? null : age;
+  if (etapeActuelle + 1 === 6) {
+    setTimeout(() => {
+      if (!document.querySelector('#ob-mp-zone .mp')) {
+        _initObMuscleMapSVG(window._obData.muscles_cibles || []);
+      }
+    }, 200);
   }
 
   // ── Étape 2 — Genre ──────────────────────────────────
@@ -10982,6 +10743,7 @@ const introAge = age < 18
     dorsal: 'le dos',           fessiers: 'les fessiers',
     ischio: 'les ischio-jambiers', mollets: 'les mollets',
     trapeze: 'les trapèzes',    lombaires: 'les lombaires',
+      obliques: 'les obliques', adducteurs: 'les adducteurs',
     avantbras: 'les avant-bras'
   };
 
@@ -11013,6 +10775,8 @@ function _getSeancesAdaptees(style, objectif, niveau, genre, lieu, muscles) {
       ischio:     ['Leg curl','Soulevé terre jambes tendues','Nordic'],
       mollets:    ['Mollets debout machine','Mollets assis'],
       trapeze:    ['Shrug barre','Rowing vertical','Face pull'],
+      obliques:   ['Crunch oblique poulie','Planche latérale','Russian twist'],
+      adducteurs: ['Machine adducteurs','Squat sumo','Fentes latérales'],
       lombaires:  ['Hyperextension','Good morning','Soulevé terre']
     },
     maison: {
@@ -11027,6 +10791,8 @@ function _getSeancesAdaptees(style, objectif, niveau, genre, lieu, muscles) {
       ischio:     ['Good morning','Nordic curl','Fentes marche'],
       mollets:    ['Mollets debout','Sauts mollets'],
       trapeze:    ['Shrug haltères','Row haltères'],
+      obliques:   ['Planche latérale','Russian twist','Crunch bicyclette'],
+      adducteurs: ['Squat sumo','Fentes latérales','Ciseaux au sol'],
       lombaires:  ['Superman','Bird dog','Good morning']
     },
     dehors: {
@@ -11041,6 +10807,8 @@ function _getSeancesAdaptees(style, objectif, niveau, genre, lieu, muscles) {
       ischio:     ['Nordic curl','Fentes marche','Deadlift élastique'],
       mollets:    ['Mollets escalier','Sauts'],
       trapeze:    ['Pull-up prise large','Inverted row'],
+      obliques:   ['Planche latérale','Russian twist','Relevé genoux suspendu'],
+      adducteurs: ['Squat sumo','Fentes latérales','Marche latérale élastique'],
       lombaires:  ['Superman','Bird dog']
     }
   };
@@ -11133,6 +10901,14 @@ function _getSeancesAdaptees(style, objectif, niveau, genre, lieu, muscles) {
     ['quadriceps','fessiers','ischio','mollets'].includes(m));
   const coreMuscles = musclesUniques.filter(m =>
     ['abdominaux','lombaires'].includes(m));
+   const pushMuscles = musclesUniques.filter(m =>
+  ['pectoraux','deltoides','triceps'].includes(m));
+const pullMuscles = musclesUniques.filter(m =>
+  ['dorsal','biceps','trapeze','avantbras'].includes(m));
+const legsMuscles = musclesUniques.filter(m =>
+  ['quadriceps','fessiers','ischio','mollets','adducteurs'].includes(m));
+const coreMuscles = musclesUniques.filter(m =>
+  ['abdominaux','lombaires','obliques'].includes(m));
 
   if (pushMuscles.length > 0) {
     seances.push({
