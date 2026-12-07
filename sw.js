@@ -23,6 +23,7 @@ const PRECACHE_URLS = [
   '/powerapp/index.html',
   '/powerapp/css/style.css',
   '/powerapp/manifest.json',
+  '/powerapp/js/muscle-picker.js'
 
   // Icônes
   '/powerapp/assets/icons/icon-powerapp.png',
