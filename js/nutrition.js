@@ -1045,11 +1045,12 @@ const Nutrition = {
     const pProt = Math.min(100, Math.round(t.prot / Math.max(obj.proteines, 1) * 100));
 
     return `
-      <div class="nu-card" style="margin-bottom:0">
+      <div class="nu-card" style="margin-bottom:14px;cursor:pointer"
+           onclick="naviguer('nutrition')">
         <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
           <div class="nu-title" style="margin:0">🍽️ Nutrition du jour</div>
           <button type="button" class="nu-link" style="padding:0"
-                  onclick="naviguer('nutrition')">Ouvrir ›</button>
+                  <span class="nu-sub" style="margin:0;color:var(--fd-indigo)">Voir →</span>
         </div>
 
         <div style="display:flex;align-items:center;gap:16px">
@@ -1082,9 +1083,9 @@ const Nutrition = {
         </div>
 
         <div class="nu-eau" style="margin-top:12px">
-          <button type="button" onclick="Nutrition._ajouterEauWidget(150)">+150</button>
-          <button type="button" onclick="Nutrition._ajouterEauWidget(250)">+250</button>
-          <button type="button" onclick="Nutrition._ajouterEauWidget(500)">+500</button>
+<button type="button" onclick="event.stopPropagation();Nutrition._ajouterEauWidget(150)">+150</button>
+<button type="button" onclick="event.stopPropagation();Nutrition._ajouterEauWidget(250)">+250</button>
+<button type="button" onclick="event.stopPropagation();Nutrition._ajouterEauWidget(500)">+500</button>
         </div>
       </div>`;
   },
