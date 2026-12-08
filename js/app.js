@@ -3048,75 +3048,10 @@ case 'acces_rapides': return `
       case 'humeur_fatigue':
         return _renderHumeurFatigue();
 
-      // ── NUTRITION RAPIDE ──────────────────────────────
+// ── NUTRITION RAPIDE ──────────────────────────────
       case 'nutrition_rapide': return (() => {
         try {
-          const obj   = Nutrition.getObjectifs();
-          const eau   = Nutrition.getEau();
-          const totaux = Nutrition.getTotauxJournal();
-          const pctEau = Math.min(100,
-            Math.round((eau/(obj.eau*1000))*100));
-          const pctProt = Math.min(100,
-            Math.round((totaux.prot/Math.max(obj.proteines,1))*100));
-          const pctCal  = Math.min(100,
-            Math.round((totaux.cal/Math.max(obj.calories,1))*100));
-
-          return `
-            <div style="background:rgba(255,255,255,0.04);
-                        border:1px solid rgba(255,255,255,0.08);
-                        border-radius:var(--radius-lg);
-                        padding:14px 16px;margin-bottom:14px;
-                        cursor:pointer"
-                 onclick="naviguer('nutrition')">
-              <div style="display:flex;align-items:center;
-                          justify-content:space-between;
-                          margin-bottom:10px">
-                <div style="font-size:.6rem;font-weight:700;
-                            text-transform:uppercase;letter-spacing:.1em;
-                            color:var(--text-muted)">
-                  🥗 Nutrition du jour
-                </div>
-                <div style="font-size:.65rem;color:var(--fd-indigo)">
-                  Voir →
-                </div>
-              </div>
-              ${[
-                {label:'Calories',  pct:pctCal,  color:'var(--fd-lemon)',
-                 val:`${totaux.cal}/${obj.calories}kcal`},
-                {label:'Protéines', pct:pctProt, color:'var(--fd-coral)',
-                 val:`${totaux.prot}/${obj.proteines}g`},
-                {label:'Eau',       pct:pctEau,  color:'var(--fd-indigo)',
-                 val:`${(eau/1000).toFixed(1)}/${obj.eau}L`}
-              ].map(m => `
-                <div style="margin-bottom:6px">
-                  <div style="display:flex;justify-content:space-between;
-                              margin-bottom:2px">
-                    <span style="font-size:.65rem;
-                                 color:var(--text-muted)">${m.label}</span>
-                    <span style="font-size:.65rem;font-weight:700;
-                                 color:${m.color}">${m.val}</span>
-                  </div>
-                  <div style="height:4px;background:rgba(255,255,255,0.05);
-                              border-radius:99px;overflow:hidden">
-                    <div style="height:100%;width:${m.pct}%;
-                                background:${m.color};border-radius:99px">
-                    </div>
-                  </div>
-                </div>`).join('')}
-              <div style="display:flex;gap:6px;margin-top:8px">
-                ${[150,250,500].map(ml => `
-                  <button onclick="event.stopPropagation();
-                                   Nutrition._ajouterEauRapide(${ml})"
-                          style="flex:1;padding:5px 2px;font-size:.65rem;
-                                 font-weight:700;
-                                 background:rgba(75,75,249,0.1);
-                                 border:1px solid rgba(75,75,249,0.2);
-                                 border-radius:var(--radius-full);
-                                 color:var(--fd-indigo);cursor:pointer">
-                    💧+${ml}
-                  </button>`).join('')}
-              </div>
-            </div>`;
+          return `<div id="widget-nutrition">${Nutrition.renderWidget()}</div>`;
         } catch(e) { return ''; }
       })();
 
