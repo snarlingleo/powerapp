@@ -46,6 +46,8 @@ const PRECACHE_URLS = [
   '/powerapp/js/programme.js',
   '/powerapp/js/chrono.js',
   '/powerapp/js/gamification.js',
+  './js/nutrition-data.js',
+  './js/nutrition-recettes.js',
   '/powerapp/js/nutrition.js',
   '/powerapp/js/coach.js',
   '/powerapp/js/predict.js',
