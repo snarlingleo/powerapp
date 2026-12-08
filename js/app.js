@@ -10893,15 +10893,7 @@ function _getSeancesAdaptees(style, objectif, niveau, genre, lieu, muscles) {
   const musclesUniques = [...new Set(muscles)];
 
   // Grouper les muscles par séance
-  const pushMuscles = musclesUniques.filter(m =>
-    ['pectoraux','deltoides','triceps'].includes(m));
-  const pullMuscles = musclesUniques.filter(m =>
-    ['dorsal','biceps','trapeze','avantbras'].includes(m));
-  const legsMuscles = musclesUniques.filter(m =>
-    ['quadriceps','fessiers','ischio','mollets'].includes(m));
-  const coreMuscles = musclesUniques.filter(m =>
-    ['abdominaux','lombaires'].includes(m));
-   const pushMuscles = musclesUniques.filter(m =>
+const pushMuscles = musclesUniques.filter(m =>
   ['pectoraux','deltoides','triceps'].includes(m));
 const pullMuscles = musclesUniques.filter(m =>
   ['dorsal','biceps','trapeze','avantbras'].includes(m));
