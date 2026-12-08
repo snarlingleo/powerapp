@@ -542,6 +542,10 @@ const Nutrition = {
   border-radius:99px;margin:6px 2px 0;background:rgba(75,75,249,.15);color:var(--fd-lavender)}
 .nu-moment{display:flex;justify-content:space-between;font-size:.72rem;
   font-weight:700;color:var(--text-muted);margin:12px 0 2px}
+  .nu-gen{background:linear-gradient(135deg,rgba(75,75,249,.18),rgba(75,75,249,.05));
+  border:1px solid rgba(75,75,249,.35);border-radius:16px;padding:16px;margin-bottom:12px}
+.nu-home{width:28px;height:28px;border-radius:8px;cursor:pointer;flex-shrink:0;
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);font-size:.8rem}
       `;
     document.head.appendChild(s);
   },
