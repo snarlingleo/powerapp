@@ -416,7 +416,8 @@ const Nutrition = {
   CLE_RECENTS:   'ft_nutrition_recents',
   CLE_SEMAINE:   'ft_nutrition_semaine',
   CLE_COCHES:    'ft_nutrition_courses_coches',
-  CLE_STOCK:    'ft_nutrition_stock', 
+  CLE_STOCK:    'ft_nutrition_stock',
+  CLE_PRIX:     'ft_nutrition_prix',  
 
   _modeSemaine: null,
    _onglet:            'aujourdhui',
@@ -552,6 +553,12 @@ const Nutrition = {
   .nu-coef{display:flex;align-items:center;justify-content:space-between;gap:8px;
   padding:10px 12px;border-radius:12px;margin-bottom:14px;font-size:.78rem;
   background:rgba(139,240,187,.08);border:1px solid rgba(139,240,187,.25)}
+  .nu-prix{width:62px;padding:6px 4px;font-size:.78rem;text-align:center;border-radius:8px;
+  background:var(--bg-input);border:1px solid var(--border-color);
+  color:var(--text-primary);flex-shrink:0;box-sizing:border-box}
+.nu-budget{display:flex;justify-content:space-between;align-items:center;
+  padding:12px 14px;border-radius:12px;margin:12px 0 4px;
+  background:rgba(249,239,119,.07);border:1px solid rgba(249,239,119,.25)}
       `;
     document.head.appendChild(s);
   },
@@ -896,7 +903,38 @@ const Nutrition = {
     Utils.storage.set(this.CLE_STOCK, s);
     this._rendreOnglet();
   },
+     // ── Prix & budget ──
+  _getPrix() { return Utils.storage.get(this.CLE_PRIX, {}); },
 
+  _setPrix(ref, val) {
+    const p = this._getPrix();
+    const v = parseFloat(String(val).replace(',', '.'));
+    if (isNaN(v) || v <= 0) delete p[ref]; else p[ref] = v;
+    Utils.storage.set(this.CLE_PRIX, p);
+    this._rendreOnglet();
+  },
+
+  // Coût d'un article de la liste (prix à la pièce ou au kg/L)
+  _coutArticle(item, prix) {
+    const pu = prix[item.ref];
+    if (!pu) return null;
+    const a = ALIMENTS_DB[item.ref];
+    if (a.pc) {
+      const n = Math.max(1, Math.ceil(item.qte / a.pc - 0.15));
+      return n * pu;
+    }
+    return (item.qte / 1000) * pu;
+  },
+
+  _unitePrix(ref) {
+    const a = ALIMENTS_DB[ref];
+    if (a.pc) return '€/pièce';
+    return a.unite === 'ml' ? '€/L' : '€/kg';
+  },
+
+  _fmtEuro(n) {
+    return n.toFixed(2).replace('.', ',') + ' €';
+  },
   // ── Générateur de semaine ──
   _setModeSemaine(m) { this._modeSemaine = m; this._rendreOnglet(); },
 
@@ -970,14 +1008,20 @@ const Nutrition = {
 
   _texteCourses() {
     const liste = this.genererListeCourses();
+      const prix = this._getPrix(); 
     const lignes = ['🛒 Courses Leclerc', ''];
     ORDRE_RAYONS.forEach(ray => {
       const items = liste.filter(i => i.rayon === ray);
       if (!items.length) return;
       lignes.push(`— ${ray} —`);
-      items.forEach(i => lignes.push(`• ${i.nom} : ${i.label}`));
+      items.forEach(i => {
+        const c = this._coutArticle(i, prix);
+        lignes.push(`• ${i.nom} : ${i.label}${c !== null ? ` (~${this._fmtEuro(c)})` : ''}`);
+      });
       lignes.push('');
     });
+         const tot = liste.reduce((a, i) => a + (this._coutArticle(i, prix) || 0), 0);
+    if (tot > 0) lignes.push(`Total estimé : ${this._fmtEuro(tot)}`);
     return lignes.join('\n').trim();
   },
 
@@ -1533,6 +1577,12 @@ const Nutrition = {
     const kcalJour = Math.round(semaine.reduce(
       (a, s) => a + this._macrosRecette(this._recetteAjustee(s.r), s.portions).cal, 0) / 7);
     const ecart = kcalJour - obj.calories;
+   const prix = this._getPrix();
+    let total = 0, sansPrix = 0;
+    liste.forEach(i => {
+      const c = this._coutArticle(i, prix);
+      if (c === null) sansPrix++; else total += c;
+    }); 
 
     c.innerHTML = generateur + `
       <div class="nu-card">
@@ -1561,6 +1611,17 @@ const Nutrition = {
         </div>
         <div class="nu-bar" style="margin-top:8px">
           <i style="width:${liste.length ? Math.round(faits / liste.length * 100) : 100}%;background:var(--fd-mint)"></i></div>
+                  <div class="nu-budget">
+          <div>
+            <div class="nu-sub" style="margin:0">Budget de la semaine</div>
+            <b style="font-size:1.2rem;color:var(--fd-lemon)">${this._fmtEuro(total)}</b>
+          </div>
+          <div style="text-align:right">
+            <div class="nu-sub" style="margin:0">≈ ${this._fmtEuro(total / 7)} / jour</div>
+            ${sansPrix ? `<div class="nu-sub" style="margin:0;color:var(--fd-coral)">
+              ${sansPrix} article${sansPrix > 1 ? 's' : ''} sans prix</div>` : ''}
+          </div>
+        </div>
 
         ${ORDRE_RAYONS.map(ray => {
           const items = liste.filter(i => i.rayon === ray);
@@ -1575,8 +1636,13 @@ const Nutrition = {
                   <div class="nu-check ${on ? 'on' : ''}">${on ? '✓' : ''}</div>
                   <div class="tx" style="${on ? 'opacity:.4;text-decoration:line-through' : ''}">
                     <b style="font-weight:600">${i.emoji} ${this._esc(i.nom)}</b></div>
-                  <span style="font-size:.82rem;font-weight:700;color:var(--fd-indigo);
+                  <span style="font-size:.78rem;font-weight:700;color:var(--fd-indigo);
                                ${on ? 'opacity:.4' : ''}">${i.label}</span>
+                  <input class="nu-prix" type="number" inputmode="decimal" min="0" step="0.01"
+                         placeholder="${this._unitePrix(i.ref)}"
+                         value="${prix[i.ref] ?? ''}"
+                         onclick="event.stopPropagation()"
+                         onchange="Nutrition._setPrix('${i.ref}', this.value)"/>
                   <button type="button" class="nu-home" title="Je l'ai déjà"
                           aria-label="Déjà chez moi"
                           onclick="event.stopPropagation();Nutrition._toggleStock('${i.ref}')">🏠</button>
