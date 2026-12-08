@@ -1031,7 +1031,70 @@ const Nutrition = {
        courses:    () => this._vueCourses(c),
        objectifs:  () => this._vueObjectifs(c) }[this._onglet] || (() => {}))();
   },
+  // ── Widget accueil (anneau) ──
+  renderWidget() {
+    this._injecterCSS();
+    const t   = this.getTotauxJournal();
+    const obj = this.getObjectifs();
+    const eau = this.getEau();
+    const reste = Math.round(obj.calories - t.cal);
+    const pct   = Math.min(100, Math.round(t.cal / Math.max(obj.calories, 1) * 100));
+    const pEau  = Math.min(100, Math.round(eau / Math.max(obj.eau * 1000, 1) * 100));
+    const R = 34, C = 2 * Math.PI * R;
+    const couleur = reste < 0 ? 'var(--fd-coral)' : 'var(--fd-indigo)';
+    const pProt = Math.min(100, Math.round(t.prot / Math.max(obj.proteines, 1) * 100));
 
+    return `
+      <div class="nu-card" style="margin-bottom:0">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+          <div class="nu-title" style="margin:0">🍽️ Nutrition du jour</div>
+          <button type="button" class="nu-link" style="padding:0"
+                  onclick="naviguer('nutrition')">Ouvrir ›</button>
+        </div>
+
+        <div style="display:flex;align-items:center;gap:16px">
+          <div style="position:relative;width:84px;height:84px;flex-shrink:0">
+            <svg width="84" height="84" viewBox="0 0 84 84" style="transform:rotate(-90deg)">
+              <circle cx="42" cy="42" r="${R}" fill="none"
+                      stroke="rgba(255,255,255,.07)" stroke-width="8"/>
+              <circle cx="42" cy="42" r="${R}" fill="none" stroke="${couleur}"
+                      stroke-width="8" stroke-linecap="round"
+                      stroke-dasharray="${(C * pct / 100).toFixed(1)} ${C.toFixed(1)}"/>
+            </svg>
+            <div style="position:absolute;inset:0;display:flex;flex-direction:column;
+                        align-items:center;justify-content:center">
+              <b style="font-size:1rem;color:${couleur}">${Math.abs(reste)}</b>
+              <span style="font-size:.5rem;color:var(--text-muted)">
+                ${reste >= 0 ? 'restantes' : 'en trop'}</span>
+            </div>
+          </div>
+
+          <div style="flex:1;min-width:0">
+            <div class="nu-sub" style="margin:0 0 4px">
+              💪 Protéines <b style="color:var(--fd-coral)">${Math.round(t.prot)}</b> / ${obj.proteines} g</div>
+            <div class="nu-bar" style="height:5px;margin-bottom:10px">
+              <i style="width:${pProt}%;background:var(--fd-coral)"></i></div>
+            <div class="nu-sub" style="margin:0 0 4px">
+              💧 Eau <b style="color:var(--fd-indigo)">${(eau / 1000).toFixed(2)}</b> / ${obj.eau} L</div>
+            <div class="nu-bar" style="height:5px">
+              <i style="width:${pEau}%;background:var(--fd-indigo)"></i></div>
+          </div>
+        </div>
+
+        <div class="nu-eau" style="margin-top:12px">
+          <button type="button" onclick="Nutrition._ajouterEauWidget(150)">+150</button>
+          <button type="button" onclick="Nutrition._ajouterEauWidget(250)">+250</button>
+          <button type="button" onclick="Nutrition._ajouterEauWidget(500)">+500</button>
+        </div>
+      </div>`;
+  },
+
+  // Ajout d'eau depuis l'accueil : met à jour le widget sans quitter la page
+  _ajouterEauWidget(ml) {
+    this._ajouterEau(ml);
+    const zone = document.getElementById('widget-nutrition');
+    if (zone) zone.innerHTML = this.renderWidget();
+  },
   // ════════════════════════════════════════════════════════
   // VUE : AUJOURD'HUI
   // ════════════════════════════════════════════════════════
