@@ -548,6 +548,9 @@ const Nutrition = {
   border:1px solid rgba(75,75,249,.35);border-radius:16px;padding:16px;margin-bottom:12px}
 .nu-home{width:28px;height:28px;border-radius:8px;cursor:pointer;flex-shrink:0;
   background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.12);font-size:.8rem}
+  .nu-coef{display:flex;align-items:center;justify-content:space-between;gap:8px;
+  padding:10px 12px;border-radius:12px;margin-bottom:14px;font-size:.78rem;
+  background:rgba(139,240,187,.08);border:1px solid rgba(139,240,187,.25)}
       `;
     document.head.appendChild(s);
   },
@@ -822,7 +825,8 @@ const Nutrition = {
     this._getSemaine().forEach(({ id, portions }) => {
       const r = RECETTES_DB.find(x => x.id === id);
       if (!r) return;
-      r.ingredients.forEach(ing => {
+      const adj = this._recetteAjustee(r);
+      adj.ingredients.forEach(ing => {
         tot[ing.ref] = (tot[ing.ref] || 0) + ing.qte * portions;
       });
     });
@@ -1069,7 +1073,7 @@ const Nutrition = {
           <div class="nu-row" style="border:none;padding:0">
             <span class="ic">${idee.emoji}</span>
             <div class="tx"><b>${this._esc(idee.nom)}</b>
-              <small>⏱ ${idee.temps} min · ${this._macrosRecette(idee).cal} kcal</small></div>
+              <small>⏱ ${idee.temps} min · ${this._macrosRecette(this._recetteAjustee(idee)).cal} kcal</small></div>
             <span style="color:var(--fd-indigo)">›</span>
           </div>
         </div>` : ''}`;
@@ -1258,7 +1262,7 @@ const Nutrition = {
       ${liste.length ? `
         <div class="nu-grid">
           ${liste.map(r => {
-            const m = this._macrosRecette(r);
+            const m = this._macrosRecette(this._recetteAjustee(r));
             return `
               <div class="nu-rc" onclick="Nutrition._voirRecette('${r.id}')">
                 <div class="e">${r.emoji}</div>
@@ -1275,9 +1279,11 @@ const Nutrition = {
   _filtrerRecettes(id) { this._filtreRecette = id; this._rendreOnglet(); },
 
   _voirRecette(id) {
-    const r = RECETTES_DB.find(x => x.id === id);
-    if (!r) return;
+    const r0 = RECETTES_DB.find(x => x.id === id);
+    if (!r0) return;
+    const r = this._recetteAjustee(r0);
     const m = this._macrosRecette(r);
+    const ecart = Math.round((r.coef - 1) * 100);
     this._ouvrirModal(`
       <div style="text-align:center;margin-bottom:14px">
         <div style="font-size:2.8rem">${r.emoji}</div>
@@ -1292,7 +1298,10 @@ const Nutrition = {
         <div><b style="color:var(--fd-indigo)">${m.gluc} g</b><div class="nu-sub">gluc.</div></div>
         <div><b style="color:var(--fd-lavender)">${m.lip} g</b><div class="nu-sub">lip.</div></div>
       </div>
-
+            <div class="nu-coef">
+        <span>🎯 Adaptée à ton objectif</span>
+        <b>${ecart === 0 ? 'quantités standard' : (ecart > 0 ? '+' : '') + ecart + ' %'}</b>
+      </div>
       <div class="nu-title">Ingrédients</div>
       <div style="margin-bottom:14px">
         ${r.ingredients.map(ing => {
@@ -1336,7 +1345,7 @@ const Nutrition = {
       moment: r.moment === 'matin' || r.moment === 'dejeuner'
         || r.moment === 'diner' || r.moment === 'collation'
         || r.moment === 'post_seance' ? r.moment : this._momentAuto(),
-      ...this._macrosRecette(r),
+      ...this._macrosRecette(this._recetteAjustee(r)),
       date: Utils.aujourd_hui(), heure: this._heure()
     });
     try { Gamification.ajouterXP(10, 'recette_log'); } catch(e) {}
@@ -1397,7 +1406,7 @@ const Nutrition = {
     const faits   = liste.filter(i => coches.includes(i.ref)).length;
     const obj     = this.getObjectifs();
     const kcalJour = Math.round(semaine.reduce(
-      (a, s) => a + this._macrosRecette(s.r, s.portions).cal, 0) / 7);
+      (a, s) => a + this._macrosRecette(this._recetteAjustee(s.r), s.portions).cal, 0) / 7);
     const ecart = kcalJour - obj.calories;
 
     c.innerHTML = generateur + `
