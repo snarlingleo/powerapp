@@ -422,6 +422,7 @@ const Nutrition = {
    _onglet:            'aujourdhui',
   _filtreRecette:     'tous',
   _filtreTag:         'tous',
+   _filtreInit:       false, 
   _alimentChoisi:     null,
   _objectifsCache:    null,
   _objectifsCacheKey: null,
@@ -776,6 +777,53 @@ const Nutrition = {
              gluc: Math.round(t.gluc * portions), lip: Math.round(t.lip * portions) };
   },
   _calculerMacrosRecette(r) { return this._macrosRecette(r, 1); },
+  // ── Ajustement à l'objectif calorique ──
+  _partRepas(moment) {
+    return { matin:.25, dejeuner:.35, diner:.30,
+             collation:.10, post_seance:.15, pre_seance:.10 }[moment] || .30;
+  },
+
+  _coefRecette(r) {
+    const base = this._macrosRecette(r).cal;
+    if (!base) return 1;
+    const cible = this.getObjectifs().calories * this._partRepas(r.moment);
+    const c = Math.max(0.7, Math.min(1.6, cible / base));
+    return Math.round(c * 20) / 20;
+  },
+
+  // Quantité ajustée : les légumes, fruits et condiments gardent leur quantité
+  _qteAjustee(ing, coef) {
+    const a = ALIMENTS_DB[ing.ref];
+    const fixe = a && (a.rayon === RAYONS.FL && a.cal < 60);
+    if (!a || fixe || ['sauce_soja','huile_olive'].includes(ing.ref)) return ing.qte;
+    return Math.round(ing.qte * coef / 5) * 5;
+  },
+
+  _recetteAjustee(r) {
+    const coef = this._coefRecette(r);
+    return {
+      ...r, coef,
+      ingredients: r.ingredients.map(i => ({ ...i, qte: this._qteAjustee(i, coef) }))
+    };
+  },
+  // ── Style conseillé selon l'objectif du profil ──
+  _styleConseille() {
+    const o = this._getProfil().objectif;
+    return ['prise_masse', 'force'].includes(o) ? 'masse' : 'equilibre';
+  },
+
+  // Applique le préfiltre une seule fois à l'ouverture de l'onglet
+  _initFiltres() {
+    if (this._filtreInit) return;
+    this._filtreInit = true;
+    const s = this._styleConseille();
+    if (s === 'masse') this._filtreTag = 'masse';
+  },
+
+  // Recettes légères (pour sèche et perte de poids) : kcal par portion
+  _estLegere(r) {
+    return this._macrosRecette(r).cal <= 450;
+  },
 
   // ════════════════════════════════════════════════════════
   // MA SEMAINE & COURSES
@@ -871,7 +919,9 @@ const Nutrition = {
       }
       return b;
     };
-    const aime = r => mode === 'equilibre' || (r.tags || []).includes(mode);
+    const leger = ['seche', 'perte_poids'].includes(this._getProfil().objectif);
+    const aime = r => (mode === 'equilibre' || (r.tags || []).includes(mode))
+      && (!leger || this._estLegere(r));
     const used = new Set();
 
     // Choisit n recettes (celles du style demandé d'abord)
@@ -1234,6 +1284,9 @@ const Nutrition = {
   // VUE : RECETTES
   // ════════════════════════════════════════════════════════
   _vueRecettes(c) {
+      this._initFiltres();
+    const obj = this._getProfil().objectif;
+    const leger = ['seche', 'perte_poids'].includes(obj); 
     const tags = [
       { id:'tous',   label:'Toutes' },
       { id:'veggie', label:'🌱 Végé' },
@@ -1243,9 +1296,13 @@ const Nutrition = {
     const moments = [{ id:'tous', label:'Tous les repas' },
       ...MOMENTS.filter(m => RECETTES_DB.some(r => r.moment === m.id))
                 .map(m => ({ id:m.id, label:`${m.emoji} ${m.label}` }))];
-    const liste = RECETTES_DB.filter(r =>
+    let liste = RECETTES_DB.filter(r =>
       (this._filtreTag === 'tous' || (r.tags || []).includes(this._filtreTag))
       && (this._filtreRecette === 'tous' || r.moment === this._filtreRecette));
+    if (leger) {
+      liste = [...liste].sort((a, b) =>
+        (this._estLegere(b) - this._estLegere(a)));
+    }
     const nomTag = { veggie:'🌱 Végé', masse:'💪 Masse', budget:'💶 Budget' };
 
     c.innerHTML = `
@@ -1260,6 +1317,12 @@ const Nutrition = {
           onclick="Nutrition._filtrerRecettes('${f.id}')">${f.label}</button>`).join('')}
       </div>
       ${liste.length ? `
+              ${this._filtreTag === this._styleConseille() && this._filtreTag !== 'tous' ? `
+        <div class="nu-sub" style="margin-bottom:10px">
+          🎯 Sélection adaptée à ton objectif. Appuie sur « Toutes » pour tout voir.</div>` : ''}
+      ${leger ? `
+        <div class="nu-sub" style="margin-bottom:10px">
+          🎯 Les recettes légères sont affichées en premier.</div>` : ''} 
         <div class="nu-grid">
           ${liste.map(r => {
             const m = this._macrosRecette(this._recetteAjustee(r));
@@ -1360,9 +1423,7 @@ const Nutrition = {
   // VUE : COURSES (LECLERC)
   // ════════════════════════════════════════════════════════
   _vueCourses(c) {
-    const mode = this._modeSemaine
-      || (['prise_masse','force'].includes(this._getProfil().objectif)
-          ? 'masse' : 'equilibre');
+    const mode = this._modeSemaine || this._styleConseille();
     const modes = [
       { id:'equilibre', label:'⚖️ Équilibré' },
       { id:'masse',     label:'💪 Masse'     },
