@@ -81,14 +81,27 @@ const ALIMENTS_DB = {
   fruits_rouges: A('Fruits rouges (surgelés)','🫐',RAYONS.SU,45,1,8,0.3,100)
 };
 
+Object.assign(ALIMENTS_DB, {
+  tofu:          A('Tofu nature','🧈',RAYONS.CR,120,13,2,7,150),
+  champignons:   A('Champignons de Paris','🍄',RAYONS.FL,22,3,2,0.3,150),
+  chou_fleur:    A('Chou-fleur','🥦',RAYONS.FL,25,2,3,0.3,150),
+  mais:          A('Maïs (boîte)','🌽',RAYONS.EP,90,3,17,1.3,80),
+  sardines:      A('Sardines à l\'huile (boîte)','🐟',RAYONS.EP,200,24,0,11,100),
+  cuisse_poulet: A('Hauts de cuisse de poulet (avec os)','🍗',RAYONS.VP,140,17,0,8,250),
+  lentilles_vertes:A('Lentilles vertes (crues)','🫘',RAYONS.EP,350,25,50,1.5,80),
+  lait_entier:   A('Lait entier','🥛',RAYONS.CR,64,3.3,4.8,3.6,250,0,'ml'),
+  houmous:       A('Houmous','🫘',RAYONS.CR,230,8,12,17,50),
+  cacahuetes:    A('Cacahuètes nature','🥜',RAYONS.EP,590,26,10,49,30)
+});
+
 // ════════════════════════════════════════════════════════════
 // RECETTES — quantités pour 1 PORTION
 // ════════════════════════════════════════════════════════════
-function Rc(id, nom, emoji, moment, temps, ingredients, etapes, astuce) {
+function Rc(id, nom, emoji, moment, temps, ingredients, etapes, astuce, tags) {
   return {
     id, nom, emoji, moment, temps, categorie: moment,
     ingredients: ingredients.map(([ref, qte]) => ({ ref, qte })),
-    etapes, astuce: astuce || ''
+    etapes, astuce: astuce || '', tags: tags || []
   };
 }
 
@@ -234,6 +247,155 @@ const RECETTES_DB = [
     'Snack facile à emporter.')
 ];
 
+// Étiquettes des recettes déjà existantes
+const TAGS_ANCIENNES = {
+  omelette_epinards:['veggie'], porridge_banane:['veggie','budget'],
+  skyr_fruits:['veggie'], tartines_avocat_oeuf:['veggie'],
+  curry_pois_chiches:['veggie','budget'], soupe_lentilles:['veggie','budget'],
+  fromage_blanc_miel:['veggie','budget'], pomme_cacahuete:['veggie','budget'],
+  pates_bolognaise:['budget'], riz_jambon_oeufs:['masse','budget'],
+  riz_poulet_brocoli:['masse'], shake_banane:['masse']
+};
+RECETTES_DB.forEach(r => { if (TAGS_ANCIENNES[r.id]) r.tags = TAGS_ANCIENNES[r.id]; });
+
+RECETTES_DB.push(
+
+  // ── VÉGÉTARIEN ──
+  Rc('chili_sin_carne','Chili sin carne','🌶️','dejeuner',30,
+    [['haricots_rouges',150],['mais',60],['tomates_conc',200],['riz',80],['oignon',50],['poivron',100],['huile_olive',5]],
+    ['Cuis le riz 10 à 12 min, puis égoutte.',
+     'Émince l\'oignon et le poivron, fais-les revenir 5 min dans l\'huile.',
+     'Ajoute haricots rouges égouttés, maïs, tomates, sel, poivre et paprika.',
+     'Laisse mijoter 15 min et sers sur le riz.'],
+    'Meilleur le lendemain : cuisine-le en grande quantité.',['veggie','budget']),
+
+  Rc('tofu_saute_riz','Tofu sauté, riz & légumes','🥢','diner',20,
+    [['tofu',150],['riz',80],['brocoli',150],['carotte',80],['sauce_soja',15],['huile_olive',5]],
+    ['Cuis le riz 10 à 12 min.',
+     'Coupe le tofu en cubes et fais-le dorer 6 min dans l\'huile.',
+     'Ajoute brocoli et carotte en petits morceaux, 6 min à feu moyen.',
+     'Verse la sauce soja, mélange et sers avec le riz.'],
+    'Presse le tofu dans un torchon 10 min pour qu\'il dore mieux.',['veggie']),
+
+  Rc('pates_champignons_feta','Pâtes champignons, épinards & feta','🍝','dejeuner',20,
+    [['pates',90],['champignons',150],['epinards',80],['feta',30],['huile_olive',5]],
+    ['Cuis les pâtes selon le paquet.',
+     'Fais dorer les champignons émincés 6 min dans l\'huile.',
+     'Ajoute les épinards 3 min, puis les pâtes égouttées.',
+     'Émiette la feta par-dessus.'],'',['veggie']),
+
+  Rc('dahl_lentilles','Dahl de lentilles & riz','🍛','diner',25,
+    [['lentilles',80],['tomates_conc',150],['oignon',50],['epinards',60],['riz',60],['huile_olive',5]],
+    ['Émince l\'oignon et fais-le revenir 4 min avec 1 c. à café de curry.',
+     'Ajoute les lentilles corail rincées, les tomates et 400 ml d\'eau.',
+     'Cuis 15 min, ajoute les épinards les 3 dernières minutes.',
+     'Sers avec le riz cuit à part.'],'',['veggie','budget']),
+
+  Rc('salade_pois_chiches','Salade pois chiches & feta','🥗','dejeuner',10,
+    [['pois_chiches',200],['concombre',100],['tomate',100],['feta',30],['huile_olive',8]],
+    ['Égoutte et rince les pois chiches.',
+     'Coupe concombre et tomate en dés.',
+     'Mélange tout avec la feta émiettée, l\'huile, sel et poivre.'],
+    'Ajoute du pain complet pour un repas plus complet.',['veggie','budget']),
+
+  Rc('bowl_houmous_quinoa','Bowl quinoa & houmous','🥙','dejeuner',15,
+    [['quinoa',70],['houmous',50],['carotte',80],['concombre',80],['pois_chiches',100],['huile_olive',5]],
+    ['Cuis le quinoa 12 min dans 2 fois son volume d\'eau.',
+     'Râpe la carotte et coupe le concombre en dés.',
+     'Dispose le tout dans un bol avec le houmous et les pois chiches.'],'',['veggie']),
+
+  // ── PRISE DE MASSE ──
+  Rc('porridge_masse','Porridge prise de masse','🥣','matin',10,
+    [['avoine',90],['lait_entier',300],['banane',120],['beurre_cacahuete',25],['miel',10]],
+    ['Chauffe l\'avoine avec le lait 5 min en remuant.',
+     'Verse dans un bol, ajoute la banane en rondelles.',
+     'Termine avec le beurre de cacahuète et le miel.'],
+    'Environ 800 kcal : idéal avant une grosse séance.',['masse','veggie']),
+
+  Rc('omelette_geante','Omelette géante & pain','🍳','matin',12,
+    [['oeuf',240],['pain_complet',120],['emmental',30],['jambon',50],['tomate',80]],
+    ['Bats les 4 œufs, sel et poivre.',
+     'Fais dorer le jambon en dés 2 min, verse les œufs.',
+     'Ajoute l\'emmental et la tomate, plie après 3 min.',
+     'Sers avec le pain grillé.'],'',['masse']),
+
+  Rc('pates_poulet_champi','Pâtes poulet & champignons','🍝','dejeuner',25,
+    [['pates',130],['poulet',180],['champignons',100],['emmental',30],['huile_olive',8]],
+    ['Cuis les pâtes selon le paquet.',
+     'Coupe le poulet en cubes, fais-le dorer 7 min dans l\'huile.',
+     'Ajoute les champignons 5 min.',
+     'Mélange avec les pâtes et l\'emmental râpé.'],'',['masse']),
+
+  Rc('riz_boeuf_oeuf','Riz, bœuf haché & œuf','🍚','dejeuner',20,
+    [['riz',120],['boeuf_hache',150],['oeuf',60],['poivron',100],['huile_olive',8],['sauce_soja',10]],
+    ['Cuis le riz 10 à 12 min.',
+     'Fais cuire le steak émietté 5 min avec le poivron en dés.',
+     'Ajoute la sauce soja et mélange avec le riz.',
+     'Termine avec un œuf au plat.'],'',['masse']),
+
+  Rc('saumon_riz_avocat','Saumon, riz & avocat','🐟','diner',25,
+    [['saumon',150],['riz',100],['avocat',70],['brocoli',100],['huile_olive',5]],
+    ['Cuis le riz 10 à 12 min et le brocoli 5 min à la vapeur.',
+     'Fais cuire le saumon 4 min par face à la poêle.',
+     'Dispose le tout avec l\'avocat en tranches.'],'',['masse']),
+
+  Rc('wrap_boeuf_fromage','Wraps bœuf & fromage','🌯','diner',15,
+    [['tortilla',120],['boeuf_hache',150],['emmental',30],['salade',40],['tomate',80],['avocat',50]],
+    ['Fais cuire le steak émietté 5 min, sel, poivre, paprika.',
+     'Réchauffe les 2 tortillas 20 s.',
+     'Garnis avec viande, fromage, salade, tomate et avocat.',
+     'Roule serré.'],'',['masse']),
+
+  Rc('shake_masse','Shake prise de masse','🥤','post_seance',3,
+    [['lait_entier',350],['avoine',60],['banane',120],['whey',30],['beurre_cacahuete',25]],
+    ['Mets tous les ingrédients dans un blender.',
+     'Mixe 40 secondes.',
+     'Bois dans les 30 min après l\'entraînement.'],
+    'Environ 900 kcal : pour les petits mangeurs.',['masse','veggie']),
+
+  // ── PETIT BUDGET ──
+  Rc('riz_thon_mais','Riz, thon & maïs','🍚','dejeuner',15,
+    [['riz',80],['thon_boite',100],['mais',80],['tomate',100],['huile_olive',5]],
+    ['Cuis le riz 10 à 12 min, puis laisse tiédir.',
+     'Mélange avec le thon égoutté, le maïs et la tomate en dés.',
+     'Ajoute l\'huile, sel et poivre.'],'Se mange froid, parfait pour la gamelle.',['budget']),
+
+  Rc('pates_thon_tomate','Pâtes thon & tomate','🍝','diner',15,
+    [['pates',90],['thon_boite',100],['tomates_conc',150],['oignon',40]],
+    ['Cuis les pâtes selon le paquet.',
+     'Fais revenir l\'oignon émincé 3 min, ajoute les tomates 8 min.',
+     'Ajoute le thon émietté, mélange avec les pâtes.'],'',['budget']),
+
+  Rc('cuisses_poulet_pdt','Cuisses de poulet & pommes de terre','🍗','diner',45,
+    [['cuisse_poulet',250],['pomme_terre',250],['carotte',100],['huile_olive',5]],
+    ['Préchauffe le four à 200 °C.',
+     'Coupe pommes de terre et carotte en morceaux, mets-les dans un plat avec l\'huile.',
+     'Pose les cuisses par-dessus, sel, poivre, paprika.',
+     'Cuis 40 min en retournant à mi-cuisson.'],
+    'Le poids inclut l\'os : c\'est l\'une des viandes les moins chères.',['budget']),
+
+  Rc('tortilla_pdt','Tortilla de pommes de terre','🥔','dejeuner',25,
+    [['oeuf',180],['pomme_terre',200],['oignon',50],['huile_olive',8]],
+    ['Coupe les pommes de terre en fines rondelles et l\'oignon en lamelles.',
+     'Fais-les cuire 12 min à feu doux dans l\'huile.',
+     'Bats les œufs, mélange avec les pommes de terre.',
+     'Verse dans la poêle, cuis 4 min par face.'],'',['budget','veggie']),
+
+  Rc('sardines_tartines','Tartines sardines & tomate','🥪','dejeuner',5,
+    [['sardines',100],['pain_complet',100],['tomate',100]],
+    ['Grille le pain.',
+     'Écrase les sardines égouttées à la fourchette.',
+     'Étale sur le pain et ajoute les tomates en tranches.'],
+    'Les sardines apportent des oméga-3 pour peu cher.',['budget']),
+
+  Rc('lentilles_riz','Lentilles vertes, riz & carottes','🍲','diner',30,
+    [['lentilles_vertes',80],['riz',40],['carotte',80],['oignon',50],['huile_olive',5]],
+    ['Émince l\'oignon, coupe la carotte en rondelles, fais revenir 4 min.',
+     'Ajoute lentilles rincées et 300 ml d\'eau, cuis 20 min.',
+     'Ajoute le riz et 100 ml d\'eau, cuis 10 min de plus.'],
+    'Un des repas complets les moins chers.',['budget','veggie'])
+);
+
 const MOMENTS = [
   { id:'matin',       label:'Petit-déj',   emoji:'🌅' },
   { id:'dejeuner',    label:'Déjeuner',    emoji:'☀️' },
@@ -257,6 +419,7 @@ const Nutrition = {
 
   _onglet:            'aujourdhui',
   _filtreRecette:     'tous',
+  _filtreTag:         'tous',
   _alimentChoisi:     null,
   _objectifsCache:    null,
   _objectifsCacheKey: null,
@@ -365,7 +528,21 @@ const Nutrition = {
       .nu-link{background:none;border:none;color:var(--fd-indigo);font-size:.78rem;
         font-weight:600;cursor:pointer;padding:8px 0}
       .nu-empty{text-align:center;padding:28px 12px;color:var(--text-muted);font-size:.85rem}
-    `;
+      .nu-ring{position:relative;width:150px;height:150px;margin:0 auto 6px}
+.nu-ring svg{transform:rotate(-90deg)}
+.nu-ring .c{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center}
+.nu-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.nu-rc{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  border-radius:16px;padding:14px 10px;text-align:center;cursor:pointer}
+.nu-rc .e{font-size:2.2rem;margin-bottom:6px}
+.nu-rc b{display:block;font-size:.8rem;line-height:1.25;min-height:2.5em}
+.nu-rc small{display:block;font-size:.66rem;color:var(--text-muted);margin-top:4px}
+.nu-badge{display:inline-block;font-size:.58rem;font-weight:700;padding:2px 7px;
+  border-radius:99px;margin:6px 2px 0;background:rgba(75,75,249,.15);color:var(--fd-lavender)}
+.nu-moment{display:flex;justify-content:space-between;font-size:.72rem;
+  font-weight:700;color:var(--text-muted);margin:12px 0 2px}
+      `;
     document.head.appendChild(s);
   },
 
@@ -734,36 +911,55 @@ const Nutrition = {
     const t   = this.getTotauxJournal();
     const obj = this.getObjectifs();
     const eau = this.getEau();
-    const eauObj = obj.eau * 1000;
-    const reste  = Math.round(obj.calories - t.cal);
-    const pct    = Math.min(100, Math.round(t.cal / Math.max(obj.calories, 1) * 100));
-    const pEau   = Math.min(100, Math.round(eau / Math.max(eauObj, 1) * 100));
+    const reste = Math.round(obj.calories - t.cal);
+    const pct   = Math.min(100, Math.round(t.cal / Math.max(obj.calories, 1) * 100));
+    const pEau  = Math.min(100, Math.round(eau / Math.max(obj.eau * 1000, 1) * 100));
     const journal = this._getJournal();
     const idee = RECETTES_DB.find(r => r.moment === this._momentAuto());
+    const R = 62, C = 2 * Math.PI * R;
+    const couleur = reste < 0 ? 'var(--fd-coral)' : 'var(--fd-indigo)';
 
     const macro = (label, val, cible, color) => {
       const p = Math.min(100, Math.round(val / Math.max(cible, 1) * 100));
       return `
-        <div class="nu-macro">
-          <small>${label}</small>
+        <div class="nu-macro"><small>${label}</small>
           <b style="color:${color}">${Math.round(val)} g</b>
           <small>/ ${cible} g</small>
-          <div class="nu-bar"><i style="width:${p}%;background:${color}"></i></div>
-        </div>`;
+          <div class="nu-bar"><i style="width:${p}%;background:${color}"></i></div></div>`;
     };
 
+    const parRepas = MOMENTS.map(m => {
+      const items = journal.filter(e => e.moment === m.id);
+      if (!items.length) return '';
+      const kcal = Math.round(items.reduce((a, e) => a + (e.cal || 0), 0));
+      return `
+        <div class="nu-moment"><span>${m.emoji} ${m.label}</span><span>${kcal} kcal</span></div>
+        ${items.map(e => `
+          <div class="nu-row">
+            <span class="ic">${ALIMENTS_DB[e.ref]?.emoji || e.emoji || '🍽️'}</span>
+            <div class="tx"><b>${this._esc(e.nom || ALIMENTS_DB[e.ref]?.nom || e.ref)}</b>
+              <small>${e.unite === 'portion' ? '1 portion' : `${e.qte} ${e.unite || 'g'}`}</small></div>
+            <span class="rt">${Math.round(e.cal || 0)}</span>
+            <button type="button" class="nu-x" aria-label="Supprimer"
+                    onclick="Nutrition._supprimerEntree('${e.id}')">✕</button>
+          </div>`).join('')}`;
+    }).join('');
+
     c.innerHTML = `
-      <div class="nu-card">
-        <div class="nu-title">Calories du jour</div>
-        <div class="nu-big" style="color:${reste < 0 ? 'var(--fd-coral)' : 'var(--fd-mint)'}">
-          ${reste >= 0 ? reste : Math.abs(reste)}
-          <span style="font-size:.9rem;font-weight:600">
-            kcal ${reste >= 0 ? 'restantes' : 'en trop'}</span>
+      <div class="nu-card" style="text-align:center">
+        <div class="nu-ring">
+          <svg width="150" height="150" viewBox="0 0 150 150">
+            <circle cx="75" cy="75" r="${R}" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="12"/>
+            <circle cx="75" cy="75" r="${R}" fill="none" stroke="${couleur}" stroke-width="12"
+                    stroke-linecap="round" stroke-dasharray="${(C*pct/100).toFixed(1)} ${C.toFixed(1)}"
+                    style="transition:stroke-dasharray .8s"/>
+          </svg>
+          <div class="c">
+            <div class="nu-big" style="color:${couleur}">${Math.abs(reste)}</div>
+            <div class="nu-sub">kcal ${reste >= 0 ? 'restantes' : 'en trop'}</div>
+          </div>
         </div>
         <div class="nu-sub">${Math.round(t.cal)} mangées sur ${obj.calories}</div>
-        <div class="nu-bar" style="margin-top:10px">
-          <i style="width:${pct}%;background:${pct > 105 ? 'var(--fd-coral)' : 'var(--fd-indigo)'}"></i>
-        </div>
         <div class="nu-macros">
           ${macro('Protéines', t.prot, obj.proteines, 'var(--fd-coral)')}
           ${macro('Glucides',  t.gluc, obj.glucides,  'var(--fd-lemon)')}
@@ -771,12 +967,18 @@ const Nutrition = {
         </div>
       </div>
 
+      <button type="button" class="nu-btn" style="margin-bottom:12px"
+              onclick="Nutrition._ouvrirAjout()">➕ Ajouter un aliment</button>
+
       <div class="nu-card">
-        <div class="nu-title">💧 Eau</div>
+        <div class="nu-title" style="margin:0">Mes repas</div>
+        ${journal.length ? parRepas : '<div class="nu-empty">Rien d\'ajouté pour l\'instant</div>'}
+      </div>
+
+      <div class="nu-card">
         <div style="display:flex;justify-content:space-between;align-items:baseline">
-          <div class="nu-big" style="font-size:1.5rem;color:var(--fd-indigo)">
-            ${(eau/1000).toFixed(2)} L</div>
-          <div class="nu-sub">objectif ${obj.eau} L</div>
+          <div class="nu-title" style="margin:0">💧 Eau</div>
+          <b style="color:var(--fd-indigo)">${(eau/1000).toFixed(2)} / ${obj.eau} L</b>
         </div>
         <div class="nu-bar" style="margin-top:8px">
           <i style="width:${pEau}%;background:var(--fd-indigo)"></i></div>
@@ -787,40 +989,16 @@ const Nutrition = {
         </div>
       </div>
 
-      <div class="nu-card">
-        <div class="nu-title">Mes repas</div>
-        ${journal.length === 0 ? `
-          <div class="nu-empty">Rien d'ajouté pour l'instant</div>` :
-          journal.map(e => `
-            <div class="nu-row">
-              <span class="ic">${ALIMENTS_DB[e.ref]?.emoji || e.emoji || '🍽️'}</span>
-              <div class="tx">
-                <b>${this._esc(e.nom || ALIMENTS_DB[e.ref]?.nom || e.ref)}</b>
-                <small>${this._labelMoment(e.moment)} ·
-                  ${e.unite === 'portion' ? '1 portion' : `${e.qte} ${e.unite || 'g'}`}
-                  · ${Math.round(e.prot || 0)} g prot</small>
-              </div>
-              <span class="rt">${Math.round(e.cal || 0)}</span>
-              <button type="button" class="nu-x" aria-label="Supprimer"
-                      onclick="Nutrition._supprimerEntree('${e.id}')">✕</button>
-            </div>`).join('')}
-      </div>
-
       ${idee ? `
-        <div class="nu-card" onclick="Nutrition._voirRecette('${idee.id}')"
-             style="cursor:pointer">
+        <div class="nu-card" style="cursor:pointer" onclick="Nutrition._voirRecette('${idee.id}')">
           <div class="nu-title">💡 Idée pour ce moment</div>
           <div class="nu-row" style="border:none;padding:0">
             <span class="ic">${idee.emoji}</span>
             <div class="tx"><b>${this._esc(idee.nom)}</b>
-              <small>⏱ ${idee.temps} min · ${this._macrosRecette(idee).cal} kcal ·
-                ${this._macrosRecette(idee).prot} g prot</small></div>
+              <small>⏱ ${idee.temps} min · ${this._macrosRecette(idee).cal} kcal</small></div>
             <span style="color:var(--fd-indigo)">›</span>
           </div>
-        </div>` : ''}
-
-      <button type="button" class="nu-btn" onclick="Nutrition._ouvrirAjout()">
-        ➕ Ajouter un aliment</button>`;
+        </div>` : ''}`;
   },
 
   // ════════════════════════════════════════════════════════
@@ -978,37 +1156,49 @@ const Nutrition = {
   // VUE : RECETTES
   // ════════════════════════════════════════════════════════
   _vueRecettes(c) {
-    const filtres = [{ id:'tous', label:'Toutes' },
+    const tags = [
+      { id:'tous',   label:'Toutes' },
+      { id:'veggie', label:'🌱 Végé' },
+      { id:'masse',  label:'💪 Masse' },
+      { id:'budget', label:'💶 Petit budget' }
+    ];
+    const moments = [{ id:'tous', label:'Tous les repas' },
       ...MOMENTS.filter(m => RECETTES_DB.some(r => r.moment === m.id))
-                .map(m => ({ id: m.id, label: `${m.emoji} ${m.label}` }))];
+                .map(m => ({ id:m.id, label:`${m.emoji} ${m.label}` }))];
     const liste = RECETTES_DB.filter(r =>
-      this._filtreRecette === 'tous' || r.moment === this._filtreRecette);
+      (this._filtreTag === 'tous' || (r.tags || []).includes(this._filtreTag))
+      && (this._filtreRecette === 'tous' || r.moment === this._filtreRecette));
+    const nomTag = { veggie:'🌱 Végé', masse:'💪 Masse', budget:'💶 Budget' };
 
     c.innerHTML = `
       <div class="nu-chips">
-        ${filtres.map(f => `
-          <button type="button" class="nu-chip ${this._filtreRecette === f.id ? 'on' : ''}"
-                  onclick="Nutrition._filtrerRecettes('${f.id}')">${f.label}</button>`).join('')}
+        ${tags.map(f => `<button type="button"
+          class="nu-chip ${this._filtreTag === f.id ? 'on' : ''}"
+          onclick="Nutrition._filtrerTag('${f.id}')">${f.label}</button>`).join('')}
       </div>
-      <div class="nu-card" style="padding:4px 16px">
-        ${liste.map(r => {
-          const m = this._macrosRecette(r);
-          return `
-            <div class="nu-row" style="cursor:pointer"
-                 onclick="Nutrition._voirRecette('${r.id}')">
-              <span class="ic" style="font-size:1.8rem">${r.emoji}</span>
-              <div class="tx"><b>${this._esc(r.nom)}</b>
-                <small>⏱ ${r.temps} min · ${m.cal} kcal · ${m.prot} g prot</small></div>
-              <span style="color:var(--fd-indigo)">›</span>
-            </div>`;
-        }).join('')}
-      </div>`;
+      <div class="nu-chips">
+        ${moments.map(f => `<button type="button"
+          class="nu-chip ${this._filtreRecette === f.id ? 'on' : ''}"
+          onclick="Nutrition._filtrerRecettes('${f.id}')">${f.label}</button>`).join('')}
+      </div>
+      ${liste.length ? `
+        <div class="nu-grid">
+          ${liste.map(r => {
+            const m = this._macrosRecette(r);
+            return `
+              <div class="nu-rc" onclick="Nutrition._voirRecette('${r.id}')">
+                <div class="e">${r.emoji}</div>
+                <b>${this._esc(r.nom)}</b>
+                <small>⏱ ${r.temps} min · ${m.cal} kcal</small>
+                <div>${(r.tags || []).map(t =>
+                  `<span class="nu-badge">${nomTag[t] || t}</span>`).join('')}</div>
+              </div>`;
+          }).join('')}
+        </div>` : '<div class="nu-card nu-empty">Aucune recette avec ces filtres</div>'}`;
   },
 
-  _filtrerRecettes(id) {
-    this._filtreRecette = id;
-    this._rendreOnglet();
-  },
+  _filtrerTag(id) { this._filtreTag = id; this._rendreOnglet(); },
+  _filtrerRecettes(id) { this._filtreRecette = id; this._rendreOnglet(); },
 
   _voirRecette(id) {
     const r = RECETTES_DB.find(x => x.id === id);
