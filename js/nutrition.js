@@ -416,8 +416,10 @@ const Nutrition = {
   CLE_RECENTS:   'ft_nutrition_recents',
   CLE_SEMAINE:   'ft_nutrition_semaine',
   CLE_COCHES:    'ft_nutrition_courses_coches',
+  CLE_STOCK:    'ft_nutrition_stock', 
 
-  _onglet:            'aujourdhui',
+  _modeSemaine: null,
+   _onglet:            'aujourdhui',
   _filtreRecette:     'tous',
   _filtreTag:         'tous',
   _alimentChoisi:     null,
@@ -815,7 +817,7 @@ const Nutrition = {
     this._rendreOnglet();
   },
 
-  genererListeCourses() {
+  genererListeCourses(tout = false) {
     const tot = {};
     this._getSemaine().forEach(({ id, portions }) => {
       const r = RECETTES_DB.find(x => x.id === id);
@@ -824,11 +826,79 @@ const Nutrition = {
         tot[ing.ref] = (tot[ing.ref] || 0) + ing.qte * portions;
       });
     });
-    return Object.entries(tot).map(([ref, qte]) => {
-      const a = ALIMENTS_DB[ref];
-      return { ref, nom: a.nom, emoji: a.emoji, rayon: a.rayon,
-               unite: a.unite, qte, label: this._fmtQte(a, qte) };
-    }).sort((x, y) => x.nom.localeCompare(y.nom));
+    const stock = this._getStock();
+    return Object.entries(tot)
+      .filter(([ref]) => tout || !stock.includes(ref))
+      .map(([ref, qte]) => {
+        const a = ALIMENTS_DB[ref];
+        return { ref, nom: a.nom, emoji: a.emoji, rayon: a.rayon,
+                 unite: a.unite, qte, label: this._fmtQte(a, qte) };
+      }).sort((x, y) => x.nom.localeCompare(y.nom));
+  },
+
+  // ── « Déjà chez moi » ──
+  _getStock() { return Utils.storage.get(this.CLE_STOCK, []); },
+  _toggleStock(ref) {
+    let s = this._getStock();
+    s = s.includes(ref) ? s.filter(x => x !== ref) : [...s, ref];
+    Utils.storage.set(this.CLE_STOCK, s);
+    this._rendreOnglet();
+  },
+
+  // ── Générateur de semaine ──
+  _setModeSemaine(m) { this._modeSemaine = m; this._rendreOnglet(); },
+
+  async _genererSemaine() {
+    const mode = this._modeSemaine
+      || (['prise_masse','force'].includes(this._getProfil().objectif)
+          ? 'masse' : 'equilibre');
+
+    if (this._getSemaine().length) {
+      const ok = await Utils.confirmer('Remplacer ta semaine ?',
+        'Les recettes actuelles et les cases cochées seront remplacées.');
+      if (!ok) return;
+    }
+
+    const melange = arr => {
+      const b = [...arr];
+      for (let i = b.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [b[i], b[j]] = [b[j], b[i]];
+      }
+      return b;
+    };
+    const aime = r => mode === 'equilibre' || (r.tags || []).includes(mode);
+    const used = new Set();
+
+    // Choisit n recettes (celles du style demandé d'abord)
+    const choisir = (moments, parts) => {
+      const dispo = RECETTES_DB.filter(r =>
+        moments.includes(r.moment) && !used.has(r.id));
+      const ordre = [
+        ...melange(dispo.filter(r =>  aime(r))),
+        ...melange(dispo.filter(r => !aime(r)))
+      ];
+      return parts.map((p, i) => {
+        const r = ordre[i];
+        if (!r) return null;
+        used.add(r.id);
+        return { id: r.id, portions: p };
+      }).filter(Boolean);
+    };
+
+    const semaine = [
+      ...choisir(['matin'],               [4, 3]),
+      ...choisir(['dejeuner','diner'],    [3, 2, 2]),
+      ...choisir(['diner','dejeuner'],    [3, 2, 2]),
+      ...choisir(['collation'],           [7]),
+      ...(mode === 'masse' ? choisir(['post_seance'], [4]) : [])
+    ];
+
+    this._setSemaine(semaine);
+    Utils.storage.set(this.CLE_COCHES, []);
+    Utils.toast('✨ Semaine prête !', 'success', 2000);
+    Utils.vibrerSuccess();
+    this._rendreOnglet();
   },
 
   _fmtQte(a, qte) {
@@ -1281,42 +1351,73 @@ const Nutrition = {
   // VUE : COURSES (LECLERC)
   // ════════════════════════════════════════════════════════
   _vueCourses(c) {
+    const mode = this._modeSemaine
+      || (['prise_masse','force'].includes(this._getProfil().objectif)
+          ? 'masse' : 'equilibre');
+    const modes = [
+      { id:'equilibre', label:'⚖️ Équilibré' },
+      { id:'masse',     label:'💪 Masse'     },
+      { id:'veggie',    label:'🌱 Végé'      },
+      { id:'budget',    label:'💶 Budget'    }
+    ];
+
     const semaine = this._getSemaine()
       .map(s => ({ ...s, r: RECETTES_DB.find(x => x.id === s.id) }))
       .filter(s => s.r);
 
+    const generateur = `
+      <div class="nu-gen">
+        <div class="nu-title">✨ Ma semaine en 1 clic</div>
+        <div class="nu-chips" style="margin-bottom:12px">
+          ${modes.map(m => `
+            <button type="button" class="nu-chip ${mode === m.id ? 'on' : ''}"
+                    onclick="Nutrition._setModeSemaine('${m.id}')">${m.label}</button>`).join('')}
+        </div>
+        <button type="button" class="nu-btn" onclick="Nutrition._genererSemaine()">
+          ✨ Prépare ma semaine</button>
+      </div>`;
+
     if (!semaine.length) {
-      c.innerHTML = `
+      c.innerHTML = generateur + `
         <div class="nu-card nu-empty">
-          <div style="font-size:2.4rem;margin-bottom:8px">🛒</div>
-          Ta liste est vide.<br>
-          Ouvre une recette et appuie sur<br>
-          « Ajouter aux courses ».
-          <button type="button" class="nu-btn" style="margin-top:16px"
+          <div style="font-size:2.2rem;margin-bottom:6px">🛒</div>
+          Ou ajoute tes recettes une par une depuis l'onglet Recettes.
+          <button type="button" class="nu-btn2" style="margin-top:14px"
                   onclick="Nutrition._changerOnglet('recettes')">
             🍽️ Voir les recettes</button>
         </div>`;
       return;
     }
 
-    const liste  = this.genererListeCourses();
-    const coches = this._getCoches();
-    const faits  = liste.filter(i => coches.includes(i.ref)).length;
+    const tous    = this.genererListeCourses(true);
+    const stock   = this._getStock();
+    const liste   = tous.filter(i => !stock.includes(i.ref));
+    const chezMoi = tous.filter(i =>  stock.includes(i.ref));
+    const coches  = this._getCoches();
+    const faits   = liste.filter(i => coches.includes(i.ref)).length;
+    const obj     = this.getObjectifs();
+    const kcalJour = Math.round(semaine.reduce(
+      (a, s) => a + this._macrosRecette(s.r, s.portions).cal, 0) / 7);
+    const ecart = kcalJour - obj.calories;
 
-    c.innerHTML = `
+    c.innerHTML = generateur + `
       <div class="nu-card">
         <div class="nu-title">Ma semaine</div>
         ${semaine.map(s => `
           <div class="nu-row">
             <span class="ic">${s.r.emoji}</span>
-            <div class="tx"><b>${this._esc(s.r.nom)}</b></div>
+            <div class="tx"><b style="cursor:pointer"
+                 onclick="Nutrition._voirRecette('${s.id}')">${this._esc(s.r.nom)}</b></div>
             <button type="button" class="nu-pm" onclick="Nutrition._changerPortions('${s.id}',-1)">−</button>
             <b style="min-width:20px;text-align:center">${s.portions}</b>
             <button type="button" class="nu-pm" onclick="Nutrition._changerPortions('${s.id}',1)">+</button>
             <button type="button" class="nu-x" aria-label="Retirer"
                     onclick="Nutrition._retirerSemaine('${s.id}')">✕</button>
           </div>`).join('')}
-        <div class="nu-sub" style="margin-top:6px">Le chiffre = nombre de portions.</div>
+        <div class="nu-sub" style="margin-top:8px">
+          Le chiffre = nombre de portions.<br>
+          ≈ <b>${kcalJour} kcal/jour</b> (objectif ${obj.calories} ·
+          ${ecart >= 0 ? '+' : ''}${ecart})</div>
       </div>
 
       <div class="nu-card">
@@ -1325,7 +1426,7 @@ const Nutrition = {
           <div class="nu-sub" style="margin:0">${faits}/${liste.length}</div>
         </div>
         <div class="nu-bar" style="margin-top:8px">
-          <i style="width:${Math.round(faits / liste.length * 100)}%;background:var(--fd-mint)"></i></div>
+          <i style="width:${liste.length ? Math.round(faits / liste.length * 100) : 100}%;background:var(--fd-mint)"></i></div>
 
         ${ORDRE_RAYONS.map(ray => {
           const items = liste.filter(i => i.rayon === ray);
@@ -1342,14 +1443,29 @@ const Nutrition = {
                     <b style="font-weight:600">${i.emoji} ${this._esc(i.nom)}</b></div>
                   <span style="font-size:.82rem;font-weight:700;color:var(--fd-indigo);
                                ${on ? 'opacity:.4' : ''}">${i.label}</span>
+                  <button type="button" class="nu-home" title="Je l'ai déjà"
+                          aria-label="Déjà chez moi"
+                          onclick="event.stopPropagation();Nutrition._toggleStock('${i.ref}')">🏠</button>
                 </div>`;
             }).join('')}`;
         }).join('')}
 
+        ${!liste.length ? '<div class="nu-empty">Tout est déjà chez toi 🎉</div>' : ''}
         <div class="nu-sub" style="margin-top:12px">
-          Quantités arrondies. Vérifie ton placard avant d'acheter
-          (huile, sauce soja, miel…).</div>
+          🏠 = je l'ai déjà (huile, riz, sauce soja…). L'article quitte la liste.</div>
       </div>
+
+      ${chezMoi.length ? `
+        <div class="nu-card">
+          <div class="nu-title">🏠 Déjà chez moi (${chezMoi.length})</div>
+          ${chezMoi.map(i => `
+            <div class="nu-row" style="padding:8px 0">
+              <span class="ic" style="font-size:1.1rem">${i.emoji}</span>
+              <div class="tx"><b style="font-weight:600">${this._esc(i.nom)}</b></div>
+              <button type="button" class="nu-link" style="padding:0"
+                      onclick="Nutrition._toggleStock('${i.ref}')">Remettre</button>
+            </div>`).join('')}
+        </div>` : ''}
 
       <div style="display:grid;gap:8px">
         <button type="button" class="nu-btn" onclick="Nutrition._copierCourses()">
