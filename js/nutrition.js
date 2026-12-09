@@ -157,6 +157,11 @@ const Nutrition = {
 .nu-budget{display:flex;justify-content:space-between;align-items:center;
   padding:12px 14px;border-radius:12px;margin:12px 0 4px;
   background:rgba(249,239,119,.07);border:1px solid rgba(249,239,119,.25)}
+  .nu-search{width:100%;padding:10px 12px;margin-bottom:10px;border-radius:12px;font-size:.85rem;
+  background:var(--bg-input);border:1px solid var(--border-color);
+  color:var(--text-primary);box-sizing:border-box}
+.nu-sel{padding:6px 10px;border-radius:10px;font-size:.78rem;
+  background:var(--bg-input);border:1px solid var(--border-color);color:var(--text-primary)}
       `;
     document.head.appendChild(s);
   },
@@ -560,10 +565,10 @@ const Nutrition = {
       && (!leger || this._estLegere(r));
     const used = new Set();
 
-    // Choisit n recettes (celles du style demandé d'abord)
     const choisir = (moments, parts) => {
       const dispo = RECETTES_DB.filter(r =>
-        moments.includes(r.moment) && !used.has(r.id));
+        moments.includes(r.moment) && !used.has(r.id)
+        && !(typeof this.recetteExclue === 'function' && this.recetteExclue(r)));
       const ordre = [
         ...melange(dispo.filter(r =>  aime(r))),
         ...melange(dispo.filter(r => !aime(r)))
@@ -990,28 +995,28 @@ const Nutrition = {
   // VUE : RECETTES
   // ════════════════════════════════════════════════════════
   _vueRecettes(c) {
-      this._initFiltres();
-    const obj = this._getProfil().objectif;
-    const leger = ['seche', 'perte_poids'].includes(obj); 
+    this._initFiltres();
+    const obj   = this._getProfil().objectif;
+    const leger = ['seche', 'perte_poids'].includes(obj);
     const tags = [
-      { id:'tous',   label:'Toutes' },
-      { id:'veggie', label:'🌱 Végé' },
-      { id:'masse',  label:'💪 Masse' },
-      { id:'budget', label:'💶 Petit budget' }
+      { id:'tous',      label:'Toutes' },
+      { id:'masse',     label:'💪 Masse' },
+      { id:'equilibre', label:'⚖️ Équilibré' },
+      { id:'veggie',    label:'🌱 Végé' },
+      { id:'budget',    label:'💶 Petit budget' }
     ];
     const moments = [{ id:'tous', label:'Tous les repas' },
       ...MOMENTS.filter(m => RECETTES_DB.some(r => r.moment === m.id))
                 .map(m => ({ id:m.id, label:`${m.emoji} ${m.label}` }))];
-    let liste = RECETTES_DB.filter(r =>
-      (this._filtreTag === 'tous' || (r.tags || []).includes(this._filtreTag))
-      && (this._filtreRecette === 'tous' || r.moment === this._filtreRecette));
-    if (leger) {
-      liste = [...liste].sort((a, b) =>
-        (this._estLegere(b) - this._estLegere(a)));
-    }
-    const nomTag = { veggie:'🌱 Végé', masse:'💪 Masse', budget:'💶 Budget' };
+    const excl    = this.getExclusions ? this.getExclusions() : [];
+    const defExcl = this.EXCLUSIONS || {};
+    const tm = this._tempsMax || 0;
 
     c.innerHTML = `
+      <input class="nu-search" type="search" placeholder="🔍 Rechercher une recette ou un ingrédient"
+             value="${this._esc(this._rechercheRc || '')}"
+             oninput="Nutrition._setRecherche(this.value)"/>
+
       <div class="nu-chips">
         ${tags.map(f => `<button type="button"
           class="nu-chip ${this._filtreTag === f.id ? 'on' : ''}"
@@ -1022,27 +1027,100 @@ const Nutrition = {
           class="nu-chip ${this._filtreRecette === f.id ? 'on' : ''}"
           onclick="Nutrition._filtrerRecettes('${f.id}')">${f.label}</button>`).join('')}
       </div>
+      <div class="nu-chips">
+        ${[[0,'⏱ Tous'],[15,'≤ 15 min'],[30,'≤ 30 min']].map(([v,l]) => `<button type="button"
+          class="nu-chip ${tm === v ? 'on' : ''}"
+          onclick="Nutrition._setTemps(${v})">${l}</button>`).join('')}
+        <button type="button" class="nu-chip ${this._protMin ? 'on' : ''}"
+          onclick="Nutrition._toggleProt()">💪 Riche en protéines</button>
+      </div>
+
+      <div style="display:flex;gap:8px;align-items:center;margin:8px 0">
+        <span class="nu-sub" style="margin:0">Trier :</span>
+        <select class="nu-sel" onchange="Nutrition._setTri(this.value)">
+          ${[['defaut','Pertinence'],['prot','Protéines ↓'],['cal','Calories ↓'],['temps','Temps ↑']]
+            .map(([v,l]) => `<option value="${v}" ${(this._tri||'defaut')===v?'selected':''}>${l}</option>`).join('')}
+        </select>
+      </div>
+
+      ${this.EXCLUSIONS ? `
+      <details class="nu-card" style="padding:10px 14px;margin-bottom:10px"
+               ${this._exclOuvert ? 'open' : ''}
+               ontoggle="Nutrition._exclOuvert=this.open">
+        <summary style="cursor:pointer;font-weight:700;font-size:.8rem">
+          🚫 Exclusions ${excl.length ? `(${excl.length})` : ''}</summary>
+        <div class="nu-chips" style="margin-top:8px">
+          ${Object.keys(defExcl).map(k => `<button type="button"
+            class="nu-chip ${excl.includes(k) ? 'on' : ''}"
+            onclick="Nutrition.toggleExclusion('${k}')">${defExcl[k].label}</button>`).join('')}
+        </div>
+      </details>` : ''}
+
+      <div id="nu-rc-zone">${this._htmlGrilleRecettes(leger)}</div>`;
+  },
+
+  // ── Grille de recettes (filtrée, triée) ──
+  _htmlGrilleRecettes(leger) {
+    const norm = s => String(s || '').toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const q  = norm(this._rechercheRc || '').trim();
+    const tm = this._tempsMax || 0;
+    const exclFn = r => (typeof this.recetteExclue === 'function') && this.recetteExclue(r);
+    const nomTag = { veggie:'🌱 Végé', masse:'💪 Masse', equilibre:'⚖️ Équilibré', budget:'💶 Budget' };
+
+    let cache = 0;
+    let liste = RECETTES_DB.filter(r => {
+      if (exclFn(r)) { cache++; return false; }
+      if (this._filtreTag !== 'tous' && !(r.tags || []).includes(this._filtreTag)) return false;
+      if (this._filtreRecette !== 'tous' && r.moment !== this._filtreRecette) return false;
+      if (tm && r.temps > tm) return false;
+      if (q) {
+        const texte = norm(r.nom + ' ' + r.ingredients
+          .map(i => (ALIMENTS_DB[i.ref] || {}).nom || i.ref).join(' '));
+        if (!texte.includes(q)) return false;
+      }
+      return true;
+    }).map(r => {
+      const m = this._macrosRecette(this._recetteAjustee(r));
+      return { r, m, prot: Math.round(m.prot ?? m.proteines ?? 0), cal: Math.round(m.cal || 0) };
+    });
+
+    if (this._protMin) liste = liste.filter(x => x.prot >= 30);
+
+    const tri = this._tri || 'defaut';
+    if (tri === 'prot')       liste.sort((a, b) => b.prot - a.prot);
+    else if (tri === 'cal')   liste.sort((a, b) => b.cal - a.cal);
+    else if (tri === 'temps') liste.sort((a, b) => a.r.temps - b.r.temps);
+    else if (leger) liste.sort((a, b) => this._estLegere(b.r) - this._estLegere(a.r));
+
+    return `
+      <div class="nu-sub" style="margin-bottom:8px">
+        <b>${liste.length}</b> recette${liste.length > 1 ? 's' : ''}
+        ${cache ? ` · ${cache} masquée${cache > 1 ? 's' : ''} par tes exclusions` : ''}</div>
+      ${leger ? `<div class="nu-sub" style="margin-bottom:10px">
+        🎯 Les recettes légères sont affichées en premier.</div>` : ''}
       ${liste.length ? `
-              ${this._filtreTag === this._styleConseille() && this._filtreTag !== 'tous' ? `
-        <div class="nu-sub" style="margin-bottom:10px">
-          🎯 Sélection adaptée à ton objectif. Appuie sur « Toutes » pour tout voir.</div>` : ''}
-      ${leger ? `
-        <div class="nu-sub" style="margin-bottom:10px">
-          🎯 Les recettes légères sont affichées en premier.</div>` : ''} 
         <div class="nu-grid">
-          ${liste.map(r => {
-            const m = this._macrosRecette(this._recetteAjustee(r));
-            return `
-              <div class="nu-rc" onclick="Nutrition._voirRecette('${r.id}')">
-                <div class="e">${r.emoji}</div>
-                <b>${this._esc(r.nom)}</b>
-                <small>⏱ ${r.temps} min · ${m.cal} kcal</small>
-                <div>${(r.tags || []).map(t =>
-                  `<span class="nu-badge">${nomTag[t] || t}</span>`).join('')}</div>
-              </div>`;
-          }).join('')}
+          ${liste.map(({ r, prot, cal }) => `
+            <div class="nu-rc" onclick="Nutrition._voirRecette('${r.id}')">
+              <div class="e">${r.emoji}</div>
+              <b>${this._esc(r.nom)}</b>
+              <small>⏱ ${r.temps} min · ${cal} kcal · ${prot} g prot.</small>
+              <div>${(r.tags || []).map(t =>
+                `<span class="nu-badge">${nomTag[t] || t}</span>`).join('')}</div>
+            </div>`).join('')}
         </div>` : '<div class="nu-card nu-empty">Aucune recette avec ces filtres</div>'}`;
   },
+
+  _majGrille() {
+    const z = document.getElementById('nu-rc-zone');
+    const leger = ['seche', 'perte_poids'].includes(this._getProfil().objectif);
+    if (z) z.innerHTML = this._htmlGrilleRecettes(leger);
+  },
+  _setRecherche(v) { this._rechercheRc = v; this._majGrille(); },
+  _setTemps(v)     { this._tempsMax = v; this._rendreOnglet(); },
+  _toggleProt()    { this._protMin = !this._protMin; this._rendreOnglet(); },
+  _setTri(v)       { this._tri = v; this._rendreOnglet(); },
 
   _filtrerTag(id) { this._filtreTag = id; this._rendreOnglet(); },
   _filtrerRecettes(id) { this._filtreRecette = id; this._rendreOnglet(); },
