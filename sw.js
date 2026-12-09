@@ -5,7 +5,7 @@
 //  ✅ Précache robuste (allSettled)
 // ════════════════════════════════════════════════════
 
-const APP_VERSION   = 'powerapp-v3-neon-2';
+const APP_VERSION   = 'powerapp-v3-neon-7';
 const CACHE_STATIC  = `${APP_VERSION}-static`;
 const CACHE_DYNAMIC = `${APP_VERSION}-dynamic`;
 const CACHE_IMAGES  = `${APP_VERSION}-images`;
@@ -44,8 +44,8 @@ const PRECACHE_URLS = [
   '/powerapp/js/programme.js',
   '/powerapp/js/chrono.js',
   '/powerapp/js/gamification.js',
-  './js/nutrition-data.js',
-  './js/nutrition-recettes.js',
+  '/powerapp/js/nutrition-data.js',
+  '/powerapp/js/nutrition-recettes.js',
   '/powerapp/js/nutrition.js',
   '/powerapp/js/coach.js',
   '/powerapp/js/predict.js',
