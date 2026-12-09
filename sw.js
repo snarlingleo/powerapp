@@ -33,9 +33,7 @@ const PRECACHE_URLS = [
   '/powerapp/assets/icons/icon-144.png',
   '/powerapp/assets/icons/icon-180.png',
   '/powerapp/assets/icons/icon-192.png',
-  '/powerapp/assets/icons/icon-192-maskable.png',
   '/powerapp/assets/icons/icon-512.png',
-  '/powerapp/assets/icons/icon-512-maskable.png',
   '/powerapp/assets/icons/icon-1024.png',
 
   // JS
