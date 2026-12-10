@@ -569,9 +569,11 @@ const Nutrition = {
       const dispo = RECETTES_DB.filter(r =>
         moments.includes(r.moment) && !used.has(r.id)
         && !(typeof this.recetteExclue === 'function' && this.recetteExclue(r)));
+      const fav = dispo.filter(r => this.estFavori(r.id));
       const ordre = [
-        ...melange(dispo.filter(r =>  aime(r))),
-        ...melange(dispo.filter(r => !aime(r)))
+        ...melange(fav),
+        ...melange(dispo.filter(r => !this.estFavori(r.id) && aime(r))),
+        ...melange(dispo.filter(r => !this.estFavori(r.id) && !aime(r)))
       ];
       return parts.map((p, i) => {
         const r = ordre[i];
@@ -1003,7 +1005,8 @@ const Nutrition = {
       { id:'masse',     label:'💪 Masse' },
       { id:'equilibre', label:'⚖️ Équilibré' },
       { id:'veggie',    label:'🌱 Végé' },
-      { id:'budget',    label:'💶 Petit budget' }
+      { id:'budget',    label:'💶 Petit budget' },
+      { id:'favoris', label:'⭐ Favoris' } 
     ];
     const moments = [{ id:'tous', label:'Tous les repas' },
       ...MOMENTS.filter(m => RECETTES_DB.some(r => r.moment === m.id))
@@ -1071,7 +1074,8 @@ const Nutrition = {
     let cache = 0;
     let liste = RECETTES_DB.filter(r => {
       if (exclFn(r)) { cache++; return false; }
-      if (this._filtreTag !== 'tous' && !(r.tags || []).includes(this._filtreTag)) return false;
+      if (this._filtreTag === 'favoris') { if (!this.estFavori(r.id)) return false; }
+      else if (this._filtreTag !== 'tous' && !(r.tags || []).includes(this._filtreTag)) return false;
       if (this._filtreRecette !== 'tous' && r.moment !== this._filtreRecette) return false;
       if (tm && r.temps > tm) return false;
       if (q) {
@@ -1104,7 +1108,7 @@ const Nutrition = {
           ${liste.map(({ r, prot, cal }) => `
             <div class="nu-rc" onclick="Nutrition._voirRecette('${r.id}')">
               <div class="e">${r.emoji}</div>
-              <b>${this._esc(r.nom)}</b>
+              <b>${this.estFavori(r.id) ? '⭐ ' : ''}${this._esc(r.nom)}</b>
               <small>⏱ ${r.temps} min · ${cal} kcal · ${prot} g prot.</small>
               <div>${(r.tags || []).map(t =>
                 `<span class="nu-badge">${nomTag[t] || t}</span>`).join('')}</div>
