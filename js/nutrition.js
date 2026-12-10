@@ -1225,7 +1225,8 @@ const Nutrition = {
     const semaine = this._getSemaine()
       .map(s => ({ ...s, r: RECETTES_DB.find(x => x.id === s.id) }))
       .filter(s => s.r);
-
+    const exclues = semaine.filter(s =>
+      typeof this.recetteExclue === 'function' && this.recetteExclue(s.r));
     const generateur = `
       <div class="nu-gen">
         <div class="nu-title">✨ Ma semaine en 1 clic</div>
@@ -1270,11 +1271,20 @@ const Nutrition = {
     c.innerHTML = generateur + `
       <div class="nu-card">
         <div class="nu-title">Ma semaine</div>
+        ${exclues.length ? `
+          <div class="nu-sub" style="margin-bottom:10px;color:var(--fd-coral)">
+            🚫 ${exclues.length} recette${exclues.length > 1 ? 's contiennent' : ' contient'}
+            un ingrédient exclu.
+            <button type="button" class="nu-link" style="padding:0;margin-left:6px"
+                    onclick="Nutrition._remplacerToutesExclues()">Tout remplacer</button>
+          </div>` : ''}
         ${semaine.map(s => `
           <div class="nu-row">
             <span class="ic">${s.r.emoji}</span>
             <div class="tx"><b style="cursor:pointer"
-                 onclick="Nutrition._voirRecette('${s.id}')">${this._esc(s.r.nom)}</b></div>
+                 onclick="Nutrition._voirRecette('${s.id}')">${exclues.includes(s) ? '🚫 ' : ''}${this._esc(s.r.nom)}</b></div>
+            ${exclues.includes(s) ? `<button type="button" class="nu-link" style="padding:0 6px"
+                    onclick="Nutrition._remplacerUne('${s.id}')">Remplacer</button>` : ''}
             <button type="button" class="nu-pm" onclick="Nutrition._changerPortions('${s.id}',-1)">−</button>
             <b style="min-width:20px;text-align:center">${s.portions}</b>
             <button type="button" class="nu-pm" onclick="Nutrition._changerPortions('${s.id}',1)">+</button>
