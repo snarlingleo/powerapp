@@ -509,6 +509,9 @@ const Offline = {
       if (backup.nutritionExclusions) {
         Utils.storage.set('ft_nutrition_exclusions', backup.nutritionExclusions);
       } 
+      if (backup.nutritionFavoris) {
+        Utils.storage.set('ft_nutrition_favoris', backup.nutritionFavoris);
+      }
       // ✅ Planning
       if (backup.planning) {
         Utils.storage.set('ft_planning_custom', backup.planning);
