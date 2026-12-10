@@ -320,6 +320,18 @@
       const bannis = new Set(this.getExclusions().flatMap(k => (EXCLUSIONS[k] || {}).refs || []));
       return r.ingredients.some(i => bannis.has(i.ref));
     },
+    CLE_FAVORIS: 'ft_nutrition_favoris',
+    getFavoris() { return Utils.storage.get('ft_nutrition_favoris', []); },
+    estFavori(id) { return this.getFavoris().includes(id); },
+    toggleFavori(id) {
+      const l = this.getFavoris();
+      const i = l.indexOf(id);
+      if (i >= 0) l.splice(i, 1); else l.push(id);
+      Utils.storage.set('ft_nutrition_favoris', l);
+      Utils.toast(i >= 0 ? 'Retiré des favoris' : '⭐ Ajouté aux favoris', 'success', 1500);
+      this._fermerModal();
+      this._rendreOnglet();
+    },
   });
 
   console.log(`[Recettes-2] +${valides.length} recettes → ${RECETTES_DB.length} au total`);
