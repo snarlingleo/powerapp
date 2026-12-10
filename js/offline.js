@@ -335,6 +335,12 @@ const Offline = {
         nutritionJournal,                                                       // ✅ NOUVEAU
         nutritionEau,                                                           // ✅ NOUVEAU
         nutritionObjectifs: Utils.storage.get('ft_nutrition_objectifs', null), // ✅ NOUVEAU
+        nutritionSemaine:    Utils.storage.get('ft_nutrition_semaine', []),
+        nutritionCoches:     Utils.storage.get('ft_nutrition_courses_coches', []),
+        nutritionStock:      Utils.storage.get('ft_nutrition_stock', null),
+        nutritionPrix:       Utils.storage.get('ft_nutrition_prix', null),
+        nutritionExclusions: Utils.storage.get('ft_nutrition_exclusions', ['porc']),
+        nutritionFavoris:    Utils.storage.get('ft_nutrition_favoris', []),
         // Planning
         planning:           Utils.storage.get('ft_planning_custom', null),
         planningNew:        Utils.storage.get('ft_planning', null),            // ✅ NOUVEAU
