@@ -494,6 +494,21 @@ const Offline = {
           'ft_nutrition_objectifs', backup.nutritionObjectifs
         );
       }
+      if (backup.nutritionSemaine) {
+        Utils.storage.set('ft_nutrition_semaine', backup.nutritionSemaine);
+      }
+      if (backup.nutritionCoches) {
+        Utils.storage.set('ft_nutrition_courses_coches', backup.nutritionCoches);
+      }
+      if (backup.nutritionStock) {
+        Utils.storage.set('ft_nutrition_stock', backup.nutritionStock);
+      }
+      if (backup.nutritionPrix) {
+        Utils.storage.set('ft_nutrition_prix', backup.nutritionPrix);
+      }
+      if (backup.nutritionExclusions) {
+        Utils.storage.set('ft_nutrition_exclusions', backup.nutritionExclusions);
+      } 
       // ✅ Planning
       if (backup.planning) {
         Utils.storage.set('ft_planning_custom', backup.planning);
