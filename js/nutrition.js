@@ -1170,6 +1170,9 @@ const Nutrition = {
         <div class="nu-sub" style="margin:6px 0 14px">💡 ${this._esc(r.astuce)}</div>` : ''}
 
       <div style="display:grid;gap:8px">
+      <button type="button" class="nu-btn2" style="margin-bottom:8px;width:100%"
+        onclick="Nutrition.toggleFavori('${r.id}')">
+        ${this.estFavori(r.id) ? '⭐ Retirer des favoris' : '☆ Ajouter aux favoris'}</button>
         <button type="button" class="nu-btn" onclick="Nutrition._loggerRecette('${r.id}')">
           🍽️ Je l'ai mangé</button>
         <button type="button" class="nu-btn2" onclick="Nutrition._ajouterEtVoir('${r.id}')">
