@@ -332,6 +332,43 @@
       this._fermerModal();
       this._rendreOnglet();
     },
+  _remplacerExclue(id) {
+    const ancienne = RECETTES_DB.find(r => r.id === id);
+    const l = this._getSemaine();
+    const it = l.find(x => x.id === id);
+    if (!ancienne || !it) return false;
+    const pris = new Set(l.map(x => x.id));
+    const dispo = RECETTES_DB.filter(r =>
+      r.moment === ancienne.moment && !pris.has(r.id) && !this.recetteExclue(r));
+    if (!dispo.length) {
+      Utils.toast('Aucune recette de remplacement disponible', 'info', 2000);
+      return false;
+    }
+    const fav = dispo.filter(r => this.estFavori(r.id));
+    const pool = fav.length ? fav : dispo;
+    const choix = pool[Math.floor(Math.random() * pool.length)];
+    it.id = choix.id;
+    this._setSemaine(l);
+    return true;
+  },
+
+  _remplacerUne(id) {
+    if (this._remplacerExclue(id)) {
+      Utils.toast('🔄 Recette remplacée', 'success', 1500);
+      this._rendreOnglet();
+    }
+  },
+
+  _remplacerToutesExclues() {
+    const ids = this._getSemaine()
+      .map(x => RECETTES_DB.find(r => r.id === x.id))
+      .filter(r => r && this.recetteExclue(r))
+      .map(r => r.id);
+    let n = 0;
+    ids.forEach(id => { if (this._remplacerExclue(id)) n++; });
+    Utils.toast(`🔄 ${n} recette${n > 1 ? 's' : ''} remplacée${n > 1 ? 's' : ''}`, 'success', 1800);
+    this._rendreOnglet();
+  },
   });
 
   console.log(`[Recettes-2] +${valides.length} recettes → ${RECETTES_DB.length} au total`);
