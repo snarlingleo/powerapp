@@ -47,7 +47,7 @@
 
   --text-primary:   #ffffff;
   --text-secondary: rgba(255,255,255,0.85);
-  --text-muted:     rgba(0,207,255,0.45);
+  --text-muted:     rgba(130,200,235,0.85);
   --text-disabled:  rgba(255,255,255,0.25);
 
   --border-color:   rgba(0,100,255,0.12);
@@ -5841,4 +5841,56 @@ body {
     #666666, #e0e0e0, #ffffff) !important;
   -webkit-background-clip: text !important;
   -webkit-text-fill-color: transparent !important;
+}
+/* ════════ LISIBILITÉ — correctifs contraste ════════ */
+
+/* Onboarding */
+#onboarding-screen .input-label {
+  display: block !important;
+  font-size: 11px !important;
+  letter-spacing: 1.5px !important;
+  font-weight: 700 !important;
+  color: #7fd3f0 !important;
+  margin-bottom: 6px !important;
+}
+
+#onboarding-screen .input {
+  background: rgba(10,30,70,0.85) !important;
+  border: 2px solid rgba(0,160,255,0.45) !important;
+  color: #fff !important;
+  font-size: 16px !important;   /* évite le zoom auto sur iPhone */
+}
+
+#onboarding-screen .input::placeholder {
+  color: rgba(170,200,230,0.55) !important;
+  opacity: 1 !important;
+}
+
+#onboarding-screen .input:focus {
+  border-color: #00cfff !important;
+  box-shadow: 0 0 0 3px rgba(0,207,255,0.25) !important;
+}
+
+/* Sous-titres et textes secondaires écrits en style inline */
+#onboarding-screen [style*="color:var(--text-muted)"] {
+  color: #9fd0ea !important;
+  font-size: .95rem !important;
+}
+
+#onboarding-screen .btn-primary {
+  font-size: 13px !important;
+  letter-spacing: 2px !important;
+  font-weight: 800 !important;
+}
+
+/* Petits libellés dans toute l'app */
+.card-label, .section-title, .chart-title, .input-label {
+  color: #7fd3f0 !important;
+}
+
+@media (max-width: 480px) {
+  .card-label, .section-title, .chart-title { font-size: 10px !important; letter-spacing: 2px !important; }
+  .macro-label { font-size: 9px !important; letter-spacing: 1px !important; color: #7fb8d8 !important; }
+  .stat-label  { font-size: .65rem !important; }
+  #page-nutrition .tab-btn { font-size: 10px !important; letter-spacing: 1px !important; }
 }
