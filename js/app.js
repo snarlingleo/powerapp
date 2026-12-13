@@ -549,6 +549,7 @@ function _rendreNavBarPC(nav) {
     { section: 'COACH & IA' },
     { id:'coach',     label:'Coach IA',     icon:'🤖', color: '#bfa1ff' },
     { id:'adaptatif', label:'Programme IA', icon:'🧠', color: '#bfa1ff' },
+    { id:'programme-masse', label:'Programme & Suivi', icon:'📋', color:'#4b4bf9' }, // AJOUT
     { id:'predict',   label:'Prédictions',  icon:'📈', color: '#8bf0bb' },
     { id:'defis',     label:'Défis',        icon:'🏆', color: '#f9ef77' },
 
@@ -696,6 +697,7 @@ function _updateHeader(page) {
   duo:          { emoji:'👥', titre:'Mode Duo',            cat:'SOCIAL',   c1:'#bfa1ff', c2:'#4b4bf9' },
   music:        { emoji:'🎵', titre:'Musique Workout',     cat:'TOOLS',    c1:'#FC3C44', c2:'#4b4bf9' },
   widget:       { emoji:'📱', titre:'Widgets & Raccourcis',cat:'TOOLS',    c1:'#bfa1ff', c2:'#4b4bf9' },   
+  'programme-masse': { emoji:'📋', titre:'Programme & Suivi', cat:'TRAINING', c1:_themeHeader.c1, c2:_themeHeader.c2 }, // AJOUT
 };
 
   const cfg = configs[page] || configs.home;
@@ -1044,6 +1046,11 @@ case 'recovery':
   try { Recovery.render(container); }
   catch(e) { _rendrePlaceholder(container,'🧘','Récupération',''); }
   break;
+
+case 'programme-masse': // AJOUT
+  try { ProgrammeMasse.render(container); } // AJOUT (container = #page-programme-masse)
+  catch(e) { _rendrePlaceholder(container,'📋','Programme & Suivi',''); } // AJOUT
+  break; // AJOUT
           
 case 'blessures':
   try { Stats.renderBlessures(container); }
@@ -12153,6 +12160,7 @@ const MenuGlobal = {
         titre: '🏋️ Entraînement',
         items: [
           { page:'coach',       emoji:'🤖', label:'Coach IA',           color:'#bfa1ff' },
+          { page:'programme-masse', emoji:'📋', label:'Programme & Suivi', color:'#4b4bf9' }, // AJOUT
           { page:'defis',       emoji:'🏆', label:'Défis',              color:'#f9ef77' },
           { page:'predict',     emoji:'📈', label:'Prédictions',        color:'#8bf0bb' },
           { page:'adaptatif',   emoji:'🧠', label:'Prog. Adaptatif',    color:'#bfa1ff' },
